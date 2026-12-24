@@ -525,7 +525,8 @@
     min-height: 53px;
   }
   .atlas-workspace {
-    min-height: clamp(310px, calc(100dvh - 57px), 344px);
+    /* Allow for the two-line introduction on narrow landscape screens. */
+    min-height: clamp(320px, calc(100dvh - 57px), 344px);
   }
   .atlas-map-heading {
     padding-block: 4px;

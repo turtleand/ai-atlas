@@ -140,7 +140,9 @@ export function shoreSignpostLayout(
     const titleSize = compact ? 9.5 : 10.5;
     const toolSize = compact ? 11 : 12;
     const more = island.category.tools.length > tools.length;
-    const titlePadding = compact ? (more ? 41 : 28) : (more ? 64 : 42);
+    // A compact title uses 10px for its icon, 3px for the gap, 8px of
+    // padding and 3px of borders. Leave room for the count when present.
+    const titlePadding = compact ? (more ? 41 : 24) : (more ? 64 : 42);
     const toolPadding = compact ? 17 : 42;
     const textWidths = [
       textWidth(island.category.name, titleSize) + titlePadding,
@@ -163,7 +165,7 @@ export function shoreSignpostLayout(
       (showStatus ? 18 : 0) +
       4 +
       textWidths.filter((width) => width > w).length * 12;
-    const xMin = w / 2 + 6,
+    const xMin = w / 2 + (frame.width < 640 ? 3 : 6),
       xMax = frame.width - xMin,
       yMin = h / 2 + 5,
       yMax = frame.height - yMin;

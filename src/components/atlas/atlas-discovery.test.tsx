@@ -28,11 +28,15 @@ describe("organic discovery", () => {
     expect(byId("voice").coast).toEqual(voice.coast);
     expect(byId("voice").dock).toEqual(voice.dock);
   });
-  it("keeps phone signposts clear of all seven shorelines", () => {
-    for (const width of [320, 350, 360, 375, 389, 390, 430, 480, 599]) {
-      const height = Math.max(360, Math.min(460, width * 0.99));
+  it("keeps portrait and landscape signposts clear of all seven shorelines", () => {
+    const portrait = [320, 350, 360, 375, 389, 390, 430, 480, 599].map(
+      (width) => [width, Math.max(360, Math.min(460, width * 0.99))],
+    );
+    const landscape = [[521, 254], [521, 312], [528, 324], [602, 387]];
+    for (const [width, height] of [...portrait, ...landscape]) {
       const view = fitScene(scene, width, height);
-      const signs = shoreSignpostLayout(scene, view, false, true, experimentalFallback);
+      const compact = width < 600 || height < 330;
+      const signs = shoreSignpostLayout(scene, view, false, compact, experimentalFallback);
       const shores = scene.islands.flatMap((island) =>
         island.coast.map((point) => projection(point, view)),
       );
@@ -40,7 +44,7 @@ describe("organic discovery", () => {
         const overlap = shores.some(
           (p) => Math.abs(p.x - x) < w / 2 && Math.abs(p.y - y) < h / 2,
         );
-        expect(overlap, `${island.id} covers a coast at ${width}px`).toBe(false);
+        expect(overlap, `${island.id} covers a coast at ${width}x${height}`).toBe(false);
       }
     }
   });
