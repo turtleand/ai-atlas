@@ -217,7 +217,7 @@
 }
 .atlas-shore-header h2 {
   font:
-    500 clamp(28px, 2.68vw, 40px)/1.05 Georgia,
+    500 clamp(27px, 2.5vw, 40px)/1.05 Georgia,
     serif;
   letter-spacing: -0.045em;
   overflow-wrap: break-word;
@@ -248,7 +248,7 @@
   background:
     url("../assets/nightglass/dial.svg?no-inline") center/contain no-repeat,
     radial-gradient(
-      closest-side,
+      circle closest-side,
       color-mix(in srgb, currentColor 27%, transparent),
       transparent
     );
@@ -258,10 +258,24 @@
   height: 14px;
   color: var(--island-accent);
 }
-@media (min-width: 761px) and (min-height: 620px) {
-  [data-island] > .atlas-shore-header {
+@media (min-width: 761px) and (min-height: 700px) {
+  /* Let the compass give space to longer tool lists before the panel scrolls. */
+  .atlas-directory > [data-island] {
+    display: flex;
     flex-direction: column;
+    height: 100%;
+  }
+  [data-island] > .atlas-shore-header {
+    display: contents;
     text-align: center;
+  }
+  .atlas-dial {
+    align-self: center;
+    min-height: 86px;
+    margin-bottom: 13px;
+  }
+  .atlas-shore-tools {
+    flex: none;
   }
   .atlas-shore-header p {
     justify-content: center;
@@ -484,7 +498,7 @@
     font-size: 11px;
   }
 }
-@media (max-width: 760px), (max-height: 619px) {
+@media (max-width: 760px), (max-height: 699px) {
   .atlas-dial {
     width: 72px;
     flex: none;
