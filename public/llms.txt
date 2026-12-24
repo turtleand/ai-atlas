@@ -21,12 +21,13 @@ Each entry links to the tool's website. The [structured catalog](https://atlas.t
 - [ChatGPT](https://chat.openai.com/) (OpenAI's conversational AI)
 - [Gemini](https://gemini.google.com/) (Google's AI assistant)
 
-#### Agents and Code
+#### Agent Coding
 - [OpenAI Codex](https://openai.com/codex/) (OpenAI’s coding agent.) [Turtleand repositories](https://github.com/turtleand)
 - [Claude Code](https://claude.ai/) (AI coding assistant in terminal)
+
+#### Agent Assistant
 - [ChatGPT Dots](https://chatgpt.com/get-dot/) (An always-on agent in ChatGPT.)
-- [ChatGPT Docs](https://openai.com/business/plugins/documents/) (Create and edit documents with ChatGPT.)
-- [OpenAI Skydive](https://openai.com/index/meet-skydive/) (Use voice or text in ChatGPT to click, type, and navigate desktop apps.)
+- [ChatGPT Skydive](https://openai.com/index/meet-skydive/) (Use voice or text in ChatGPT to click, type, and navigate desktop apps.)
 
 #### Images
 - [ChatGPT Image](https://chat.openai.com/) (OpenAI's image generation in ChatGPT)
@@ -39,9 +40,11 @@ Each entry links to the tool's website. The [structured catalog](https://atlas.t
 
 ### Experimental
 
-#### Agents and Code
+#### Agent Coding
 - [OpenCode](https://opencode.ai/) (Open-source AI coding agent.)
 - [Orca Orchestrator](https://github.com/stablyai/orca) (Runs coding agents in parallel Git worktrees.)
+
+#### Agent Assistant
 - [Hermes Agent](https://github.com/NousResearch/hermes-agent) (Open-source AI agent framework with memory, skills, tools, messaging, and scheduled tasks)
 
 #### Voice
@@ -55,12 +58,14 @@ Each entry links to the tool's website. The [structured catalog](https://atlas.t
 #### Chatbot
 - [Grok](https://grok.x.ai/) (xAI's chatbot)
 
-#### Agents and Code
+#### Agent Coding
 - [Cursor](https://cursor.sh/) (AI-first code editor)
 - [GitHub Copilot](https://github.com/features/copilot) (AI pair programmer)
 - [Sourcegraph](https://sourcegraph.com/) (Code search and navigation.)
 - [Sourcegraph DeepSearch](https://sourcegraph.com/) (AI-powered semantic code search)
 - [Sourcegraph AMP](https://ampcode.com/) (Agentic coding with autonomous workflows)
+
+#### Agent Assistant
 - [OpenClaw](https://github.com/openclaw/openclaw) (Persistent AI agent platform)
 
 #### Images

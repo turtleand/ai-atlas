@@ -36,7 +36,7 @@ categories:
           - title: Persistent Agents
             url: https://openclaw.turtleand.com/topics/persistent-agents/
 
-  - name: Agents and Code
+  - name: Agent Coding
     id: code
     tools:
       - name: OpenAI Codex
@@ -57,23 +57,6 @@ categories:
           My coding companion for complex tasks. Used for debugging, refactoring, and building entire features.
         tags: [daily-driver]
 
-      - name: ChatGPT Dots
-        status: active
-        url: https://chatgpt.com/get-dot/
-        description: An always-on agent in ChatGPT.
-
-      - name: ChatGPT Docs
-        status: active
-        url: https://openai.com/business/plugins/documents/
-        description: Create and edit documents with ChatGPT.
-
-      - name: OpenAI Skydive
-        status: active
-        url: https://openai.com/index/meet-skydive/
-        description: Use voice or text in ChatGPT to click, type, and navigate desktop apps.
-        usage: |
-          I use Skydive as an agent to control my computer.
-
       - name: OpenCode
         status: experimental
         url: https://opencode.ai/
@@ -83,21 +66,6 @@ categories:
         status: experimental
         url: https://github.com/stablyai/orca
         description: Runs coding agents in parallel Git worktrees.
-
-      - name: Hermes Agent
-        status: experimental
-        url: https://github.com/NousResearch/hermes-agent
-        description: Open-source AI agent framework with memory, skills, tools, messaging, and scheduled tasks
-        usage: |
-          Exploring voice-first interaction, persistent memory, reusable skills, repository work, and scheduled briefs while keeping human approval at the center.
-        related:
-          - title: Turtleand Hermes Lab
-            url: https://hermes.turtleand.com/
-          - title: Hermes Agent Documentation
-            url: https://hermes-agent.nousresearch.com/docs
-          - title: AI Lab
-            url: https://lab.turtleand.com/
-        tags: [agent-framework, infrastructure]
 
       - name: Cursor
         status: archive
@@ -134,6 +102,36 @@ categories:
         usage: |
           Experimenting with autonomous coding agents that can plan and execute
           multi-step development tasks.
+
+  - name: Agent Assistant
+    id: agents
+    tools:
+      - name: ChatGPT Dots
+        status: active
+        url: https://chatgpt.com/get-dot/
+        description: An always-on agent in ChatGPT.
+
+      - name: ChatGPT Skydive
+        status: active
+        url: https://openai.com/index/meet-skydive/
+        description: Use voice or text in ChatGPT to click, type, and navigate desktop apps.
+        usage: |
+          I use Skydive as an agent to control my computer.
+
+      - name: Hermes Agent
+        status: experimental
+        url: https://github.com/NousResearch/hermes-agent
+        description: Open-source AI agent framework with memory, skills, tools, messaging, and scheduled tasks
+        usage: |
+          Exploring voice-first interaction, persistent memory, reusable skills, repository work, and scheduled briefs while keeping human approval at the center.
+        related:
+          - title: Turtleand Hermes Lab
+            url: https://hermes.turtleand.com/
+          - title: Hermes Agent Documentation
+            url: https://hermes-agent.nousresearch.com/docs
+          - title: AI Lab
+            url: https://lab.turtleand.com/
+        tags: [agent-framework, infrastructure]
 
       - name: OpenClaw
         status: archive

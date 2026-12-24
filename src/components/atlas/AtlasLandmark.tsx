@@ -1,7 +1,7 @@
 import { memo, useId } from "react";
 import type { AtlasIsland, Landmark } from "./atlas-model";
 
-/** The six shore instruments, in world coordinates around the island anchor. */
+/** The shore instruments, in world coordinates around the island anchor. */
 export const AtlasLandmark = memo(function AtlasLandmark({
   island,
 }: {
@@ -194,16 +194,6 @@ export const AtlasLandmark = memo(function AtlasLandmark({
           <path d="M-6 21-19 17V-5L-6-1 8-6V17Z" fill={accent} />
         </>
       )}
-      {kind === "harbor" && (
-        <>
-          <path d="M-45 13-9 28 44 5V16L-9 40-45 23Z" fill="#bbaa7e" />
-          <path d="M-45 17-9 33 44 10" fill="none" />
-          <path d="M-12 17-12-31 9-37 21-31 21 16Z" fill={wall} />
-          <path d="M-17-30 3-49 25-31Z" fill={accent} />
-          <path d="M-3-22H12V-8H-3Z" fill="#e5c47b" />
-          <path d="M-32 5-29-12-17 8ZM29-2 34-18 45-6Z" fill={accent} />
-        </>
-      )}
       {kind === "jetty" && (
         <>
           <path d="M-44-2 15 22 54 7V17L15 35-44 10Z" fill="#c5b183" />
@@ -247,17 +237,69 @@ export const AtlasLandmark = memo(function AtlasLandmark({
       )}
       {kind === "harbor" && (
         <>
+          {/* Signal tower with two relay lanterns and a suspended star. */}
+          <ellipse
+            cy="-12"
+            rx="54"
+            ry="24"
+            fill={url("reflection")}
+            stroke="none"
+          />
+          {strokes("M-43 5Q-51-34 0-34Q51-34 43 5", gold, 2)}
+          <path d="M-24 24L-15-13H15L24 24Q0 39-24 24Z" fill={wall} />
+          <path d="M3-12H15L24 24Q11 31 2 30Z" fill={dark} />
+          <path d="M-20 7Q0 17 20 7L22 14Q0 25-22 14Z" fill={url("copper")} />
+          {strokes("M-20 7Q0 17 20 7M-22 14Q0 25 22 14", gold, 1.7)}
           <path
-            d="M3-49V-75M-11-68 3-75 17-68M-4-59 3-64 10-59"
-            fill="none"
-            stroke={accent}
-            strokeWidth="3"
+            d="M-6 30V20A6 6 0 0 1 6 20V30Z"
+            fill={ink}
+            stroke={gold}
+            strokeWidth="2"
+          />
+          {beacon(0, 20, 1.6)}
+          {[-1, 1].map((s) => (
+            <g key={s} transform={`scale(${s} 1)`}>
+              <path d="M27 22L30 5H43L47 17L39 24Z" fill={tilt} />
+              <path
+                d="M28 4L37-7L46 4V9L37 13L28 9Z"
+                fill={dark}
+                stroke={gold}
+                strokeWidth="1.8"
+              />
+              {beacon(37, 5, 3.1, glow)}
+              {strokes("M31 17L36 19L43 15", accent, 1.7)}
+              {strokes("M26-31L51-37M28-27L58-24M28-23L48-14", accent, 1.7)}
+            </g>
+          ))}
+          <path d="M-26-17V-10Q0 5 26-10V-17Z" fill={url("brass")} />
+          <ellipse cy="-17" rx="26" ry="8" fill={gold} />
+          <path
+            d="M-20-18V-42H20V-18Q0-8-20-18Z"
+            fill={dark}
+            stroke={gold}
+            strokeWidth="2"
           />
           <path
-            d="M-40 5-40-19-28-25-20-18V8M29-4V-27L39-32 49-25V-8"
-            fill={roof}
-            stroke={accent}
+            d="M-19-40L-10-37V-15L-19-19ZM19-40L10-37V-15L19-19Z"
+            fill={enamel}
           />
+          {strut("M-11-39V-15M11-39V-15", 2)}
+          <path
+            d="M-26-42Q-18-53 0-61Q18-53 26-42Q0-29-26-42Z"
+            fill={url("copper")}
+            stroke={gold}
+            strokeWidth="2"
+          />
+          <path
+            d="M-10-37L0-61L10-37Q0-34-10-37Z"
+            fill={accent}
+            stroke={gold}
+          />
+          {strut("M0-61V-70", 2.6)}
+          {beacon(0, -70, 2.8, glow)}
+          {beacon(0, -26, 6)}
+          {gleam(0, -26, 1.4)}
+          {gleam(-16, -46, 0.7)}
         </>
       )}
       {kind === "jetty" && (

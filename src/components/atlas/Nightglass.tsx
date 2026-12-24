@@ -1,6 +1,6 @@
 import { memo, useState } from "react";
 import { AtlasLandmark } from "./AtlasLandmark";
-import { coastPath, hash, random, type AtlasIsland } from "./atlas-model";
+import { coastPath, random, type AtlasIsland } from "./atlas-model";
 import type { AtlasView } from "./useAtlas";
 
 const terrain = import.meta.glob<string>("../../assets/nightglass/*.webp", {
@@ -29,12 +29,10 @@ function Terrain({
   detail: boolean;
   d: string;
 }) {
-  const { center, palette, id, seed } = island;
-  // Voice inherits the former harbor footprint only while that category is absent.
-  const authored = id !== "voice" || seed === hash("agents");
+  const { center, palette, id } = island;
   const base = `../../assets/nightglass/${id}`;
-  const small = authored && terrain[`${base}.webp`];
-  const large = authored && terrain[`${base}-detail.webp`];
+  const small = terrain[`${base}.webp`];
+  const large = terrain[`${base}-detail.webp`];
   const [ready, setReady] = useState(false);
 
   const rect = {

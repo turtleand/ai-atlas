@@ -15,6 +15,35 @@ const rawCategories = parseToolsYaml(data);
 const { scene, experimentalFallback } = createAtlasCatalog(rawCategories);
 const categories = scene.islands.map((island) => island.category);
 describe("organic discovery", () => {
+  it("keeps Coding and Assistant distinct without moving Voice", () => {
+    const byId = (id: string) =>
+      scene.islands.find((island) => island.id === id)!;
+    const toolNames = (id: string) => byId(id).tools.map(({ tool }) => tool.name);
+    expect(toolNames("code")).toEqual(["OpenAI Codex", "Claude Code"]);
+    expect(toolNames("agents")).toEqual(["ChatGPT Dots", "ChatGPT Skydive"]);
+    const accents = scene.islands.map((island) => island.accent);
+    expect(new Set(accents).size).toBe(scene.islands.length);
+    const earlier = createScene(categories.filter((c) => c.id !== "agents"));
+    const voice = earlier.islands.find((island) => island.id === "voice")!;
+    expect(byId("voice").coast).toEqual(voice.coast);
+    expect(byId("voice").dock).toEqual(voice.dock);
+  });
+  it("keeps phone signposts clear of all seven shorelines", () => {
+    for (const width of [320, 350, 360, 375, 389, 390, 430, 480, 599]) {
+      const height = Math.max(360, Math.min(460, width * 0.99));
+      const view = fitScene(scene, width, height);
+      const signs = shoreSignpostLayout(scene, view, false, true, experimentalFallback);
+      const shores = scene.islands.flatMap((island) =>
+        island.coast.map((point) => projection(point, view)),
+      );
+      for (const { island, x, y, w, h } of signs) {
+        const overlap = shores.some(
+          (p) => Math.abs(p.x - x) < w / 2 && Math.abs(p.y - y) < h / 2,
+        );
+        expect(overlap, `${island.id} covers a coast at ${width}px`).toBe(false);
+      }
+    }
+  });
   it("keeps every authored footprint and tool anchor stable across catalog order", () => {
     const reversed = createScene([...categories].reverse());
     for (const i of scene.islands) {
@@ -78,6 +107,11 @@ describe("organic discovery", () => {
           .find((sign) => sign.island.id === "code")
           ?.tools.map((tool) => tool.id),
       ).toEqual(compact ? ["openai-codex"] : ["openai-codex", "claude-code"]);
+      expect(
+        signs
+          .find((sign) => sign.island.id === "agents")
+          ?.tools.map((tool) => tool.id),
+      ).toEqual(compact ? ["chatgpt-dots"] : ["chatgpt-dots", "chatgpt-skydive"]);
       for (const [index, sign] of signs.entries()) {
         expect(sign.tools).toEqual(sign.island.category.tools.slice(0, compact ? 1 : 2));
         expect(sign.x - sign.w / 2).toBeGreaterThanOrEqual(0);

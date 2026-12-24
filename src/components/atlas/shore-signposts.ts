@@ -7,11 +7,11 @@ const featuredToolIds: Record<string, readonly string[]> = {
   chatbot: ["chatgpt", "sesame"],
   images: ["nano-banana", "recraft"],
   "video-generation": ["veo-3"],
-  code: ["claude-code", "sourcegraph-deepsearch"],
+  code: ["openai-codex", "claude-code"],
   research: ["perplexity-comet", "chatgpt-deep-search"],
   education: ["notebooklm", "gamma"],
   "local-infrastructure": ["llama-cpp", "hugging-face"],
-  agents: ["hermes-agent"],
+  agents: ["chatgpt-dots", "chatgpt-skydive"],
   voice: ["elevenlabs"],
   "auxiliary-tools": ["ntfy"],
 };
@@ -19,24 +19,24 @@ const featuredToolIds: Record<string, readonly string[]> = {
 type Rect = Point & { w: number; h: number };
 type Connection = { anchor: Point; end: Point };
 const placementOrder = Object.keys(featuredToolIds);
+// Give the narrow northern and western channels first choice of open water.
 const phoneOrder = [
   "video-generation",
+  "images",
+  "voice",
+  "research",
   "chatbot",
   "auxiliary-tools",
   "code",
+  "agents",
   "local-infrastructure",
   "education",
-  "images",
-  "agents",
-  "voice",
-  "research",
 ];
 const phoneSides: Record<string, "north" | "west" | "south" | "east"> = {
   chatbot: "west",
   images: "north",
   "video-generation": "north",
   research: "south",
-  agents: "east",
   voice: "east",
 };
 const shifts = [0, -18, 18, -36, 36, -54, 54, -72, 72, -96, 96];
@@ -140,21 +140,22 @@ export function shoreSignpostLayout(
     const titleSize = compact ? 9.5 : 10.5;
     const toolSize = compact ? 11 : 12;
     const more = island.category.tools.length > tools.length;
-    const titlePadding = (compact ? 28 : 42) + (more ? 22 : 0);
-    const toolPadding = compact ? 17 : 36;
+    const titlePadding = compact ? (more ? 41 : 28) : (more ? 64 : 42);
+    const toolPadding = compact ? 17 : 42;
     const textWidths = [
       textWidth(island.category.name, titleSize) + titlePadding,
       ...tools.map((tool) => textWidth(tool.name, toolSize) + toolPadding),
       ...(showStatus ? [textWidth("Experimental", 10) + 18] : []),
     ];
-    // A two-line Research title leaves a channel to the Code shore on phones.
+    // Wrap the longer captions where the two southern signposts share a row.
     const w = Math.min(
       compact ? 142 : 220,
+      compact && island.id === "agents" && frame.width < 390 ? 90 : Infinity,
       compact && island.id === "research"
         ? Math.max(82, frame.width * 0.3 - 14)
         : Infinity,
       frame.width - 12,
-      Math.max(compact ? 63 : 98, ...textWidths),
+      Math.max(compact ? 80 : 98, ...textWidths),
     );
     const h =
       24 +
@@ -203,7 +204,7 @@ export function shoreSignpostLayout(
       const gapX = Math.max(0, Math.abs(rect.x - x) - (bounds.w + w) / 2);
       const gapY = Math.max(0, Math.abs(rect.y - y) - (bounds.h + h) / 2);
       return (
-        land * (compact ? 0.55 : 4) +
+        land * (compact ? 8 : 4) +
         Math.hypot(rect.x - preferred.x, rect.y - preferred.y) *
           (compact ? 0.65 : 1) +
         Math.hypot(gapX, gapY) * 4

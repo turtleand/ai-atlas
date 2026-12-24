@@ -47,15 +47,24 @@ export interface AtlasScene {
   rows: number;
 }
 
-// Authored by identity, not catalog order. The gaps are navigable sea, not a grid.
-const geography: Record<string, [number, number, number, number]> = {
+// A separate coast seed keeps the shoreline and its terrain aligned when
+// categories change. Voice retains the original eastern harbor.
+type Site = [
+  x: number,
+  y: number,
+  radius: number,
+  rotation: number,
+  coastSeed?: string,
+];
+const geography: Record<string, Site> = {
   chatbot: [690, 270, 179, -0.3],
   research: [300, 595, 150, -0.35],
   education: [980, 620, 154, -0.9],
   images: [1460, 235, 170, -0.2],
   "video-generation": [2060, 420, 165, 2.55],
   code: [1370, 870, 185, -0.56],
-  agents: [2100, 802, 147, -2.57],
+  agents: [865, 1020, 155, -0.6, "agent-assistant"],
+  voice: [2100, 802, 147, -2.57, "agents"],
   "local-infrastructure": [1740, 1190, 157, -1.2],
   "auxiliary-tools": [420, 1000, 125, -0.8],
 };
@@ -72,7 +81,6 @@ export function islandPoint(
 }
 export const CELL = 24;
 export const CLEARANCE = 54;
-const harborColors = ["#8be1d0", "#458b81", "#74b4a4", "#2b5a58", "#203e3d"] as const;
 const styles: Record<
   string,
   [Landmark, string, string, string, string, string]
@@ -105,8 +113,8 @@ const styles: Record<
     "#634c3e",
     "#493429",
   ],
-  agents: ["harbor", ...harborColors],
-  voice: ["recording", ...harborColors],
+  agents: ["harbor", "#ffa3bc", "#ab476c", "#e27f99", "#672e54", "#481e40"],
+  voice: ["recording", "#8be1d0", "#458b81", "#74b4a4", "#2b5a58", "#203e3d"],
   "auxiliary-tools": [
     "jetty",
     "#f5acac",
@@ -199,12 +207,8 @@ export function createScene(categories: Category[]): AtlasScene {
   let width: number, height: number;
   const fallback: Point[] = [];
   const authoredCenters = Object.values(geography).map(([x, y]) => ({ x, y }));
-  const agentsPresent = categories.some((category) => category.id === "agents");
-  // The recording studio takes the old harbor site when the original shore is absent.
-  const terrainId = (id: string) =>
-    id === "voice" && !agentsPresent ? "agents" : id;
-  function placement(id: string): [number, number, number, number] {
-    const authored = geography[terrainId(id)];
+  function placement(id: string): Site {
+    const authored = geography[id];
     if (authored) return authored;
     const seed = hash(id);
     for (let n = 0; ; n++) {
@@ -217,15 +221,15 @@ export function createScene(categories: Category[]): AtlasScene {
       }
     }
   }
-  const positions = new Map<string, [number, number, number, number]>();
+  const positions = new Map<string, Site>();
   // Keep fallback locations deterministic when catalog order changes.
   [...categories]
     .sort((a, b) => a.id.localeCompare(b.id))
     .forEach((c) => positions.set(c.id, placement(c.id)));
   const islands = categories.map((category): AtlasIsland => {
-    const seed = hash(terrainId(category.id)),
-      rng = random(seed);
     const authored = positions.get(category.id)!;
+    const seed = hash(authored[4] ?? category.id),
+      rng = random(seed);
     const center = { x: authored[0], y: authored[1] },
       radius = authored[2],
       rotation = authored[3];
@@ -264,11 +268,12 @@ export function createScene(categories: Category[]): AtlasScene {
           images: -1.3,
           "video-generation": -0.3,
           code: 2.0,
-          agents: 0.1,
+          agents: 2.65,
+          voice: 0.1,
           "local-infrastructure": 1.2,
           "auxiliary-tools": 2.8,
         };
-        const bearing = bearings[terrainId(category.id)] ?? -1.57;
+        const bearing = bearings[category.id] ?? -1.57;
         const a =
           bearing +
           (category.tools.length === 1

@@ -469,7 +469,7 @@
     font-size: 11px;
   }
   .atlas-viewport {
-    height: clamp(340px, 99vw, 460px);
+    height: clamp(360px, 99vw, 460px);
     flex: none;
   }
   .atlas-directory {
@@ -525,7 +525,7 @@
     min-height: 53px;
   }
   .atlas-workspace {
-    min-height: clamp(285px, calc(100dvh - 57px), 344px);
+    min-height: clamp(310px, calc(100dvh - 57px), 344px);
   }
   .atlas-map-heading {
     padding-block: 4px;
