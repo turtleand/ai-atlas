@@ -20,6 +20,7 @@ const catalogNotes: Readonly<Record<string, string>> = {
   "sourcegraph-deepsearch": "Finding patterns in large codebases.",
   "sourcegraph-amp": "Exploring agent-assisted coding workflows.",
   "openai-codex": "Designing, curating, and testing Atlas with subagents.",
+  "chatgpt-skydive": "Controlling my computer through ChatGPT.",
   "chatgpt-deep-search": "Researching topics with cited sources.",
   "perplexity-comet": "Exploring AI-assisted browsing.",
   notebooklm: "Turning documents into study material.",

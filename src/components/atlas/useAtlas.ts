@@ -34,6 +34,7 @@ export function useAtlasView(scene: AtlasScene, reduced = false) {
   });
   const viewRef = useRef(view),
     intent = useRef<ViewIntent>("overview"),
+    targetView = useRef<AtlasView | null>(null),
     cameraFrame = useRef(0);
   useLayoutEffect(() => {
     viewRef.current = view;
@@ -41,12 +42,20 @@ export function useAtlasView(scene: AtlasScene, reduced = false) {
   const cancelCamera = useCallback(() => {
     cancelAnimationFrame(cameraFrame.current);
     cameraFrame.current = 0;
+    targetView.current = null;
   }, []);
   const manual = useCallback(() => {
     cancelCamera();
     intent.current = "manual";
   }, [cancelCamera]);
   useEffect(() => cancelCamera, [cancelCamera]);
+  useEffect(() => {
+    // A paused pan still needs to reveal its keyboard target.
+    if (reduced && targetView.current) {
+      setView(targetView.current);
+      cancelCamera();
+    }
+  }, [cancelCamera, reduced]);
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -76,38 +85,40 @@ export function useAtlasView(scene: AtlasScene, reduced = false) {
   }, [scene, cancelCamera]);
   const panTo = useCallback(
     (target: Point) => {
-      cancelCamera();
+      manual();
       const current = viewRef.current;
-      if (
-        Math.hypot(target.x - current.center.x, target.y - current.center.y) <
-        0.1
-      )
-        return;
-      intent.current = "manual";
+      const next = { ...current, center: target };
       if (reduced) {
-        setView((v) => ({ ...v, center: target }));
+        setView(next);
         return;
       }
+      targetView.current = next;
       const start = performance.now();
       const tick = (now: number) => {
-        const t = Math.min(1, Math.max(0, (now - start) / 240));
+        const t = Math.max(0, (now - start) / 240);
+        if (t >= 1) {
+          cameraFrame.current = 0;
+          targetView.current = null;
+          setView(next);
+          return;
+        }
         const ease = 1 - (1 - t) ** 3;
-        setView((v) => ({
-          ...v,
+        setView({
+          ...current,
           center: {
             x: current.center.x + (target.x - current.center.x) * ease,
             y: current.center.y + (target.y - current.center.y) * ease,
           },
-        }));
-        if (t < 1) cameraFrame.current = requestAnimationFrame(tick);
+        });
+        cameraFrame.current = requestAnimationFrame(tick);
       };
       cameraFrame.current = requestAnimationFrame(tick);
     },
-    [cancelCamera, reduced],
+    [manual, reduced],
   );
   const focus = useCallback(
     (id: string) => {
-      cancelCamera();
+      if (cameraFrame.current) manual();
       if (intent.current === "overview") return;
       const island = scene.islands.find((i) => i.id === id);
       if (!island) return;
@@ -120,7 +131,7 @@ export function useAtlasView(scene: AtlasScene, reduced = false) {
         return;
       panTo(target);
     },
-    [scene, cancelCamera, panTo],
+    [scene, manual, panTo],
   );
   const reveal = useCallback(
     (point: Point) => {
@@ -129,7 +140,7 @@ export function useAtlasView(scene: AtlasScene, reduced = false) {
       const x =
         p.x < 90 ? p.x - 90 : p.x > v.width - 90 ? p.x - v.width + 90 : 0;
       const y =
-        p.y < 34 ? p.y - 34 : p.y > v.height - 34 ? p.y - v.height + 34 : 0;
+        p.y < 48 ? p.y - 48 : p.y > v.height - 48 ? p.y - v.height + 48 : 0;
       if (x || y)
         panTo({
           x: v.center.x + x / v.zoom,
@@ -170,13 +181,14 @@ export function useAtlasView(scene: AtlasScene, reduced = false) {
   const handlers = {
     onPointerDown(e: React.PointerEvent) {
       if (e.button !== 0 || (e.target as Element).closest("button,a")) return;
-      manual();
+      if (cameraFrame.current) manual();
       pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
       previous.current = null;
       e.currentTarget.setPointerCapture(e.pointerId);
     },
     onPointerMove(e: React.PointerEvent) {
       if (!pointers.current.has(e.pointerId)) return;
+      manual();
       const old = pointers.current.get(e.pointerId)!;
       pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
       const values = [...pointers.current.values()];
