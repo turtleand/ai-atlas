@@ -401,6 +401,91 @@ describe("Shore Signposts", () => {
     expect(within(map).getByRole("button", { name: "ChatGPT Image" })).toBeTruthy();
   });
 
+  it("keeps discovery independent of framing and only loads close art on demand", () => {
+    history.replaceState(null, "", "/?capture=1&reducedMotion=1");
+    const { container } = mountCatalog();
+    act(() => resize!(390, 386));
+    const map = container.querySelector<HTMLElement>(".atlas-discovery")!;
+    const sign = map.querySelector<HTMLElement>('[data-island="code"]')!;
+    const camera = () =>
+      JSON.parse(document.documentElement.dataset.atlasView!);
+    const original = camera();
+    expect(sign.textContent).toContain("+3");
+    expect(within(map).getByRole("button", { name: "Images, 1 tool" })).toBeTruthy();
+    expect(screen.queryByRole("switch", { name: "Map motion" })).toBeNull();
+    expect(container.querySelectorAll(".atlas-terrain image")).toHaveLength(6);
+    fireEvent.click(
+      within(sign).getByRole("button", { name: /Agents and Code/ }),
+    );
+    expect(camera()).toEqual(original);
+    const controls = within(screen.getByRole("group", { name: "Map scale" }));
+    fireEvent.click(controls.getByRole("button", { name: "Focus" }));
+    const focus = camera();
+    expect(focus.zoom).toBeGreaterThan(original.zoom);
+    fireEvent.click(controls.getByRole("button", { name: "Detail" }));
+    expect(camera().zoom).toBeGreaterThan(focus.zoom);
+    expect(container.querySelectorAll(".atlas-terrain image")).toHaveLength(7);
+    const half = parseFloat(sign.style.width) / 2;
+    expect(parseFloat(sign.style.left)).toBeGreaterThan(half);
+    expect(parseFloat(sign.style.left)).toBeLessThan(390 - half);
+    expect(parseFloat(sign.style.top)).toBeLessThan(386 - 26);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    fireEvent.click(controls.getByRole("button", { name: "Map" }));
+    expect(camera()).toEqual(original);
+    expect(
+      selectedPanel().getByRole("heading", { name: "Agents and Code" }),
+    ).toBeTruthy();
+    expect(container.querySelectorAll(".atlas-terrain image")).toHaveLength(6);
+  });
+
+  it("skips close art for a wide high-density overview and unrelated coasts in flight", () => {
+    vi.stubGlobal("devicePixelRatio", 2);
+    const { container } = mountCatalog();
+    act(() => resize!(1580, 839));
+    const closeArt = () =>
+      container.querySelectorAll('.atlas-terrain image[href*="-detail"]');
+    expect(closeArt()).toHaveLength(0);
+    fireEvent.click(screen.getByRole("button", { name: "Detail" }));
+    expect(closeArt()).toHaveLength(1);
+    expect(closeArt()[0].getAttribute("href")).toContain("images-detail");
+    fireEvent.click(screen.getByRole("button", { name: "Map" }));
+    expect(closeArt()).toHaveLength(0);
+  });
+
+  it("keeps the vector shore and usable tools if the illustrated plate fails", () => {
+    const { container } = mountCatalog();
+    const terrain = container.querySelector(".atlas-terrain")!;
+    const image = terrain.querySelector("image")!;
+    fireEvent.error(image);
+    expect(terrain.querySelector("path")).toBeTruthy();
+    fireEvent.load(image);
+    expect(terrain.querySelector("path")).toBeNull();
+    fireEvent.click(
+      selectedPanel().getByRole("button", { name: /^ChatGPT Image/ }),
+    );
+    expect(screen.getByRole("dialog", { name: "ChatGPT Image" })).toBeTruthy();
+  });
+
+  it("settles the latest scale immediately when motion is paused during travel", () => {
+    mountCatalog();
+    const controls = within(screen.getByRole("group", { name: "Map scale" }));
+    const camera = () =>
+      JSON.parse(document.documentElement.dataset.atlasView!);
+    const original = camera();
+    fireEvent.click(controls.getByRole("button", { name: "Focus" }));
+    fireEvent.click(controls.getByRole("button", { name: "Detail" }));
+    fireEvent.click(controls.getByRole("switch", { name: "Map motion" }));
+    const detail = camera();
+    expect(detail.zoom).toBeGreaterThan(original.zoom);
+    expect(
+      controls.getByRole("button", { name: "Detail", pressed: true }),
+    ).toBeTruthy();
+    flushFrame();
+    expect(camera()).toEqual(detail);
+    fireEvent.click(controls.getByRole("button", { name: "Map" }));
+    expect(camera()).toEqual(original);
+  });
+
   it("opens the Active directory and shows the merged categories", () => {
     mountCatalog();
     fireEvent.click(toolsButton());

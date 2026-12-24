@@ -8,8 +8,14 @@ import {
   type RefObject,
 } from "react";
 import { advanceJourney, redirectJourney, type Journey } from "./journey";
-import type { AtlasScene, Point } from "./atlas-model";
-import { fitScene, revealIsland, type ViewIntent } from "./atlas-camera";
+import type { AtlasIsland, AtlasScene, Point } from "./atlas-model";
+import {
+  fitScene,
+  frameIsland,
+  revealIsland,
+  type Framing,
+  type ViewIntent,
+} from "./atlas-camera";
 export interface AtlasView {
   center: Point;
   zoom: number;
@@ -32,8 +38,10 @@ export function useAtlasView(scene: AtlasScene, reduced = false) {
     width: 1,
     height: 1,
   });
+  const [framing, setFraming] = useState<Framing | null>("Map");
   const viewRef = useRef(view),
     intent = useRef<ViewIntent>("overview"),
+    targetView = useRef<AtlasView | null>(null),
     cameraFrame = useRef(0);
   useLayoutEffect(() => {
     viewRef.current = view;
@@ -41,18 +49,28 @@ export function useAtlasView(scene: AtlasScene, reduced = false) {
   const cancelCamera = useCallback(() => {
     cancelAnimationFrame(cameraFrame.current);
     cameraFrame.current = 0;
+    targetView.current = null;
   }, []);
   const manual = useCallback(() => {
     cancelCamera();
     intent.current = "manual";
+    setFraming(null);
   }, [cancelCamera]);
   useEffect(() => cancelCamera, [cancelCamera]);
+  useEffect(() => {
+    // If motion stops mid-flight, finish the requested framing immediately.
+    if (reduced && targetView.current) {
+      setView(targetView.current);
+      cancelCamera();
+    }
+  }, [cancelCamera, reduced]);
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
     const observer = new ResizeObserver((entries) => {
       const { width, height } = entries[0].contentRect;
       cancelCamera();
+      if (intent.current === "manual") setFraming(null);
       setView((v) =>
         intent.current === "manual" && v.width > 1
           ? { ...v, width, height }
@@ -72,42 +90,69 @@ export function useAtlasView(scene: AtlasScene, reduced = false) {
   const reset = useCallback(() => {
     cancelCamera();
     intent.current = "overview";
+    setFraming("Map");
     setView((v) => fitScene(scene, v.width, v.height));
   }, [scene, cancelCamera]);
-  const panTo = useCallback(
-    (target: Point) => {
+  const moveTo = useCallback(
+    (target: AtlasView, mode: Framing | null) => {
       cancelCamera();
+      intent.current = mode === "Map" ? "overview" : "manual";
+      setFraming(mode);
       const current = viewRef.current;
       if (
-        Math.hypot(target.x - current.center.x, target.y - current.center.y) <
-        0.1
-      )
-        return;
-      intent.current = "manual";
-      if (reduced) {
-        setView((v) => ({ ...v, center: target }));
+        reduced ||
+        (current.zoom === target.zoom &&
+          current.center.x === target.center.x &&
+          current.center.y === target.center.y)
+      ) {
+        setView(target);
         return;
       }
+      targetView.current = target;
       const start = performance.now();
       const tick = (now: number) => {
-        const t = Math.min(1, Math.max(0, (now - start) / 240));
-        const ease = 1 - (1 - t) ** 3;
-        setView((v) => ({
-          ...v,
+        const t = Math.max(0, (now - start) / (mode ? 680 : 240));
+        if (t >= 1) {
+          cameraFrame.current = 0;
+          targetView.current = null;
+          setView(target);
+          return;
+        }
+        const f = mode ? t * t * (3 - 2 * t) : 1 - (1 - t) ** 3;
+        const mix = (from: number, to: number) => from + (to - from) * f;
+        setView({
+          ...current,
+          zoom: mix(current.zoom, target.zoom),
           center: {
-            x: current.center.x + (target.x - current.center.x) * ease,
-            y: current.center.y + (target.y - current.center.y) * ease,
+            x: mix(current.center.x, target.center.x),
+            y: mix(current.center.y, target.center.y),
           },
-        }));
-        if (t < 1) cameraFrame.current = requestAnimationFrame(tick);
+        });
+        cameraFrame.current = requestAnimationFrame(tick);
       };
       cameraFrame.current = requestAnimationFrame(tick);
     },
     [cancelCamera, reduced],
   );
+  const frame = useCallback(
+    (island: AtlasIsland, mode: Framing) => {
+      const v = viewRef.current;
+      moveTo(
+        mode === "Map"
+          ? fitScene(scene, v.width, v.height)
+          : frameIsland(island, v, mode),
+        mode,
+      );
+    },
+    [moveTo, scene],
+  );
+  const panTo = useCallback(
+    (center: Point) => moveTo({ ...viewRef.current, center }, null),
+    [moveTo],
+  );
   const focus = useCallback(
     (id: string) => {
-      cancelCamera();
+      if (cameraFrame.current) manual();
       if (intent.current === "overview") return;
       const island = scene.islands.find((i) => i.id === id);
       if (!island) return;
@@ -120,7 +165,7 @@ export function useAtlasView(scene: AtlasScene, reduced = false) {
         return;
       panTo(target);
     },
-    [scene, cancelCamera, panTo],
+    [scene, manual, panTo],
   );
   const reveal = useCallback(
     (point: Point) => {
@@ -129,7 +174,7 @@ export function useAtlasView(scene: AtlasScene, reduced = false) {
       const x =
         p.x < 90 ? p.x - 90 : p.x > v.width - 90 ? p.x - v.width + 90 : 0;
       const y =
-        p.y < 34 ? p.y - 34 : p.y > v.height - 34 ? p.y - v.height + 34 : 0;
+        p.y < 48 ? p.y - 48 : p.y > v.height - 48 ? p.y - v.height + 48 : 0;
       if (x || y)
         panTo({
           x: v.center.x + x / v.zoom,
@@ -170,13 +215,14 @@ export function useAtlasView(scene: AtlasScene, reduced = false) {
   const handlers = {
     onPointerDown(e: React.PointerEvent) {
       if (e.button !== 0 || (e.target as Element).closest("button,a")) return;
-      manual();
+      if (cameraFrame.current) manual();
       pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
       previous.current = null;
       e.currentTarget.setPointerCapture(e.pointerId);
     },
     onPointerMove(e: React.PointerEvent) {
       if (!pointers.current.has(e.pointerId)) return;
+      manual();
       const old = pointers.current.get(e.pointerId)!;
       pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
       const values = [...pointers.current.values()];
@@ -220,6 +266,8 @@ export function useAtlasView(scene: AtlasScene, reduced = false) {
   return {
     ref,
     view,
+    frame,
+    framing,
     focus,
     reset,
     handlers,

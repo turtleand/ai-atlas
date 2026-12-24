@@ -1,18 +1,21 @@
 .living-atlas {
-  --atlas-ink: #f3eee1;
-  --atlas-muted: #bdcfd0;
-  --atlas-line: #51717a65;
-  --atlas-gold: #e9cc98;
-  --atlas-panel: #172a32;
+  --atlas-ink: #fff5de;
+  --atlas-muted: #b9cade;
+  --atlas-line: #7c99bb48;
+  --atlas-gold: #efd298;
+  --atlas-panel: #0b1428;
   --atlas-gutter: clamp(16px, 3vw, 44px);
   height: 100dvh;
   display: flex;
   flex-direction: column;
   position: relative;
   overflow: hidden;
-  background: #101b23;
+  background: #091227;
   color: var(--atlas-ink);
-  font-family: system-ui, -apple-system, sans-serif;
+  font-family:
+    system-ui,
+    -apple-system,
+    sans-serif;
 }
 .living-atlas :is(button, a) {
   -webkit-tap-highlight-color: transparent;
@@ -31,7 +34,7 @@
 }
 .living-atlas :is(button, a):focus-visible,
 .atlas-directory:focus-visible {
-  outline: 2px solid #c8e9cd;
+  outline: 2px solid #fff1ac;
   outline-offset: 2px;
 }
 
@@ -40,7 +43,7 @@
   flex: none;
   display: flex;
   align-items: center;
-  gap: 22px;
+  gap: 20px;
   padding: 6px var(--atlas-gutter);
   border-bottom: 1px solid var(--atlas-line);
   background: var(--atlas-panel);
@@ -48,7 +51,12 @@
 .atlas-brand {
   color: var(--atlas-ink);
   text-decoration: none;
-  font: 500 30px/1 Georgia, serif;
+  font:
+    500 30px/1 Georgia,
+    serif;
+  padding: 6px 0 6px 48px;
+  background: url("../assets/nightglass/north.svg?no-inline") left center/40px
+    no-repeat;
   letter-spacing: -0.04em;
   white-space: nowrap;
 }
@@ -113,18 +121,21 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  background: radial-gradient(ellipse at 48% 43%, #183b47 3%, #101b23 140%);
+  background: #0c1936;
 }
 .atlas-map-heading {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
   gap: 16px;
-  padding: clamp(19px, 2vw, 29px) var(--atlas-gutter) 0;
+  padding: clamp(19px, 2vw, 29px) var(--atlas-gutter) 15px;
+  background: radial-gradient(ellipse at 18% 0%, #152c4e, transparent 72%);
 }
 .atlas-intro h1 {
-  font: 500 clamp(35px, 3.75vw, 54px)/0.98 Georgia, serif;
-  letter-spacing: -0.05em;
+  font:
+    500 clamp(35px, 3.6vw, 52px)/0.98 Georgia,
+    serif;
+  letter-spacing: -0.035em;
 }
 .atlas-intro p {
   margin-top: 7px;
@@ -140,9 +151,15 @@
   overflow: clip;
   touch-action: none;
   cursor: grab;
-  background-image: linear-gradient(#91b9b90a 1px, transparent 1px),
-    linear-gradient(90deg, #91b9b90a 1px, transparent 1px);
-  background-size: 46px 46px;
+  background: #0b1836 url("../assets/nightglass/sea.webp");
+  box-shadow: inset 0 0 120px #04091e99;
+}
+.atlas-viewport::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#0c1936, transparent 14%);
+  pointer-events: none;
 }
 .atlas-viewport:active {
   cursor: grabbing;
@@ -174,10 +191,10 @@
   min-height: 0;
   padding: clamp(22px, 2.55vw, 37px) clamp(18px, 2.1vw, 32px);
   border-inline-start: 1px solid var(--atlas-line);
-  background: linear-gradient(158deg, #182d35, #14262e);
+  background: linear-gradient(158deg, #11213e, #0b1329 78%);
   overflow-y: auto;
   scrollbar-width: thin;
-  scrollbar-color: #436965 transparent;
+  scrollbar-color: #42587c transparent;
 }
 .atlas-directory:focus-visible {
   outline-offset: -2px;
@@ -188,14 +205,22 @@
   gap: 13px;
 }
 .atlas-shore-header h2 {
-  font: 500 clamp(28px, 3vw, 43px)/0.98 Georgia, serif;
+  font:
+    500 clamp(28px, 2.68vw, 40px)/1.05 Georgia,
+    serif;
   letter-spacing: -0.045em;
   overflow-wrap: break-word;
 }
 .atlas-shore-header p {
   margin-bottom: 6px;
+  display: flex;
+  gap: 6px;
+  align-items: center;
   color: var(--atlas-gold);
-  font: 650 10px/1.2 ui-monospace, SFMono-Regular, monospace;
+  font:
+    650 10px/1.2 ui-monospace,
+    SFMono-Regular,
+    monospace;
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
@@ -205,21 +230,31 @@
   color: var(--atlas-muted);
   font-size: 11px;
 }
-.atlas-shore-icon {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 41px;
-  height: 41px;
-  padding: 8px;
-  border: 1px solid color-mix(in srgb, var(--island-accent, var(--atlas-gold)) 42%, transparent);
-  border-radius: 6px;
-  background: color-mix(in srgb, var(--island-accent, var(--atlas-gold)) 18%, var(--atlas-panel));
-  color: var(--island-accent, var(--atlas-gold));
+.atlas-dial {
+  width: min(100%, 26vh, 242px);
+  display: block;
+  color: var(--island-accent);
+  background:
+    url("../assets/nightglass/dial.svg?no-inline") center/contain no-repeat,
+    radial-gradient(
+      closest-side,
+      color-mix(in srgb, currentColor 27%, transparent),
+      transparent
+    );
 }
 .atlas-shore-header .atlas-glyph {
-  width: 22px;
-  height: 22px;
+  width: 14px;
+  height: 14px;
+  color: var(--island-accent);
+}
+@media (min-width: 761px) and (min-height: 620px) {
+  [data-island] > .atlas-shore-header {
+    flex-direction: column;
+    text-align: center;
+  }
+  .atlas-shore-header p {
+    justify-content: center;
+  }
 }
 .atlas-shore-tools {
   margin-top: 19px;
@@ -256,7 +291,7 @@
   color: var(--atlas-gold);
 }
 .living-atlas .atlas-tool-row:hover {
-  background: #e9cc980c;
+  background: #efd2980c;
 }
 .living-atlas .atlas-collection-section h3 button,
 .atlas-archive-category {
@@ -365,6 +400,8 @@
   .atlas-brand {
     grid-column: 1;
     grid-row: 1;
+    padding: 0;
+    background: none;
     font-size: 24px;
   }
   .atlas-header-note {
@@ -397,7 +434,7 @@
   }
   .atlas-map-heading {
     gap: 9px;
-    padding-top: 14px;
+    padding-block: 14px 6px;
   }
   .atlas-intro h1 {
     font-size: clamp(24px, 7.5vw, 31px);
@@ -407,7 +444,7 @@
     font-size: 11px;
   }
   .atlas-viewport {
-    height: clamp(307px, 86vw, 375px);
+    height: clamp(340px, 99vw, 460px);
     flex: none;
   }
   .atlas-directory {
@@ -424,15 +461,7 @@
   .atlas-shore-header small {
     margin-top: 5px;
   }
-  .atlas-shore-icon {
-    width: 35px;
-    height: 35px;
-    padding: 7px;
-  }
-  .atlas-shore-header .atlas-glyph {
-    width: 18px;
-    height: 18px;
-  }
+
   .atlas-shore-tools {
     margin-top: 12px;
   }
@@ -442,6 +471,15 @@
   }
   .atlas-tool-row small {
     font-size: 11px;
+  }
+}
+@media (max-width: 760px), (max-height: 619px) {
+  .atlas-dial {
+    width: 72px;
+    flex: none;
+  }
+  .atlas-framing {
+    margin-top: 10px;
   }
 }
 @media (max-width: 350px) {
@@ -459,8 +497,24 @@
   .atlas-header {
     min-height: 53px;
   }
-  .atlas-viewport {
-    min-height: 255px;
+  .atlas-workspace {
+    min-height: clamp(285px, calc(100dvh - 57px), 344px);
+  }
+  .atlas-map-heading {
+    padding-block: 4px;
+  }
+  .atlas-intro h1 {
+    font-size: 27px;
+  }
+  .atlas-intro p {
+    font-size: 11px;
+    margin-top: 3px;
+  }
+  .atlas-shore-header h2 {
+    font-size: 22px;
+  }
+  .atlas-dial {
+    width: 54px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

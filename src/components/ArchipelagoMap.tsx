@@ -15,7 +15,7 @@ import { AtlasSvg } from "./atlas/AtlasSvg";
 import { AtlasNavigation } from "./atlas/AtlasNavigation";
 import { AtlasTsunamiLink } from "./atlas/AtlasTsunamiLink";
 import { AtlasDiscovery, type ToolPreview } from "./atlas/AtlasDiscovery";
-import { AtlasGlyph } from "./atlas/AtlasLandmark";
+import { AtlasGlyph, AtlasLandmark } from "./atlas/AtlasLandmark";
 import { toolNote } from "./atlas/tool-notes";
 import "../styles/atlas-guided.css";
 import { useAtlasView, useJourney, useMotionPolicy } from "./atlas/useAtlas";
@@ -75,15 +75,19 @@ export function ArchipelagoMap({ categories }: { categories: Category[] }) {
   const islandScroll = useRef(0);
   const archiveReturnScroll = useRef({ atlas: 0, directory: 0 });
   const { reduced, visible } = useMotionPolicy();
+  const [still, setStill] = useState(false);
+  const paused = still || !visible || !!journal;
   const {
     ref: containerRef,
     view,
     focus,
     reset: resetView,
+    frame,
+    framing,
     handlers,
     reveal,
-  } = useAtlasView(scene, reduced);
-  const journey = useJourney(scene, !!journal || !visible, reduced);
+  } = useAtlasView(scene, reduced || paused);
+  const journey = useJourney(scene, paused, reduced);
   const driver = useMemo(
     () => ({ ref: journey.ref, subscribe: journey.subscribe }),
     [journey.ref, journey.subscribe],
@@ -313,15 +317,9 @@ export function ArchipelagoMap({ categories }: { categories: Category[] }) {
       className="living-atlas"
       data-variant="signposts"
       data-reduced-motion={reduced || undefined}
-      data-motion={
-        reduced || !visible || journal || atlasCapture() ? "paused" : "running"
-      }
+      data-motion={reduced || paused || atlasCapture() ? "paused" : "running"}
     >
-      <a
-        className="atlas-skip"
-        href="#atlas-directory"
-        onClick={openDirectory}
-      >
+      <a className="atlas-skip" href="#atlas-directory" onClick={openDirectory}>
         Explore the tool directory
       </a>
       <header className="atlas-header">
@@ -346,7 +344,18 @@ export function ArchipelagoMap({ categories }: { categories: Category[] }) {
             aria-controls="atlas-directory"
             onClick={toggleDirectory}
           >
-            <span aria-hidden="true">▤</span> Tools
+            <svg
+              aria-hidden="true"
+              width="17"
+              height="17"
+              viewBox="0 0 18 18"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.4"
+            >
+              <path d="M2 2h5v5H2zM11 2h5v5h-5zM2 11h5v5H2zM11 11h5v5h-5z" />
+            </svg>{" "}
+            Tools
           </button>
           <TurtleandHubLink />
         </div>
@@ -356,13 +365,19 @@ export function ArchipelagoMap({ categories }: { categories: Category[] }) {
           <div className="atlas-map-heading">
             <div className="atlas-intro">
               <h1>Explore the islands</h1>
-              <p>Choose a tool or explore an island to see how Turtleand used AI.</p>
+              <p>
+                Choose a tool or explore an island to see how Turtleand used AI.
+              </p>
             </div>
             <AtlasTsunamiLink placement="chart" />
           </div>
           <div
             ref={containerRef}
             className="atlas-viewport"
+            style={{
+              backgroundSize: `${Math.max(420, view.zoom * 870)}px`,
+              backgroundPosition: `${view.width / 2 - view.zoom * view.center.x * 0.36}px ${view.height / 2 - view.zoom * view.center.y * 0.36}px`,
+            }}
             {...handlers}
             onPointerDown={(event) => {
               handlers.onPointerDown(event);
@@ -413,6 +428,9 @@ export function ArchipelagoMap({ categories }: { categories: Category[] }) {
               scene={scene}
               view={view}
               selected={activeId}
+              detailIsland={
+                framing === "Map" ? null : framing ? sidebarIsland : undefined
+              }
               driver={driver}
             />
             {view.width > 1 && (
@@ -512,7 +530,9 @@ export function ArchipelagoMap({ categories }: { categories: Category[] }) {
               <div className="atlas-collection-tools">
                 {collectionSections(collection[directoryStatus])}
                 {!collection[directoryStatus].length && (
-                  <p className="atlas-directory-empty">No {directoryStatus} tools.</p>
+                  <p className="atlas-directory-empty">
+                    No {directoryStatus} tools.
+                  </p>
                 )}
               </div>
             </>
@@ -520,21 +540,80 @@ export function ArchipelagoMap({ categories }: { categories: Category[] }) {
           {sidebarView === "island" && sidebarIsland && (
             <div
               data-island={sidebarIsland.id}
-              style={{ "--island-accent": sidebarIsland.accent } as CSSProperties}
+              style={
+                { "--island-accent": sidebarIsland.accent } as CSSProperties
+              }
             >
               <div className="atlas-shore-header">
-                <div className="atlas-shore-icon">
-                  <AtlasGlyph kind={sidebarIsland.landmark} />
-                </div>
+                <svg
+                  className="atlas-dial"
+                  viewBox="-103 -108 206 206"
+                  aria-hidden="true"
+                >
+                  <AtlasLandmark island={sidebarIsland} />
+                </svg>
                 <div>
-                  <p>{selectedIsland ? "Selected island" : "From the collection"}</p>
+                  <p>
+                    <AtlasGlyph kind={sidebarIsland.landmark} />
+                    {selectedIsland ? "Selected island" : "From the collection"}
+                  </p>
                   <h2 aria-live="polite">{sidebarIsland.category.name}</h2>
                   <small>
                     {sidebarIsland.category.tools.length}{" "}
-                    {experimentalFallback.has(sidebarIsland.id) ? "experimental" : "active"}{" "}
-                    {sidebarIsland.category.tools.length === 1 ? "tool" : "tools"}
+                    {experimentalFallback.has(sidebarIsland.id)
+                      ? "experimental"
+                      : "active"}{" "}
+                    {sidebarIsland.category.tools.length === 1
+                      ? "tool"
+                      : "tools"}
                   </small>
                 </div>
+              </div>
+              <div
+                className="atlas-framing"
+                role="group"
+                aria-label="Map scale"
+              >
+                {(["Map", "Focus", "Detail"] as const).map((mode) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    aria-pressed={framing === mode}
+                    onClick={() => {
+                      if (!selectedIsland && mode !== "Map")
+                        select(sidebarIsland.id);
+                      frame(sidebarIsland, mode);
+                    }}
+                  >
+                    {mode}
+                  </button>
+                ))}
+                {!reduced && (
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-label="Map motion"
+                    aria-checked={!still}
+                    title={still ? "Resume map motion" : "Pause map motion"}
+                    onClick={() => setStill(!still)}
+                  >
+                    <svg
+                      width="14"
+                      height="14"
+                      viewBox="0 0 16 16"
+                      fill="currentColor"
+                      aria-hidden="true"
+                    >
+                      <path
+                        d={
+                          still
+                            ? "M4 1l10 7-10 7Z"
+                            : "M3 2h3v12H3Zm7 0h3v12h-3Z"
+                        }
+                      />
+                    </svg>
+                  </button>
+                )}
               </div>
               <div className="atlas-shore-tools">
                 {sidebarIsland.category.tools.map((tool) =>

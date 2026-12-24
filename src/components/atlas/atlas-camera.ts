@@ -33,6 +33,57 @@ export function fitScene(
   };
 }
 
+// Explicit camera actions only. Discovering a category never forces a zoom.
+export type Framing = "Map" | "Focus" | "Detail";
+
+export function frameIsland(
+  island: AtlasIsland,
+  view: AtlasView,
+  framing: Exclude<Framing, "Map">,
+): AtlasView {
+  const { width, height } = view;
+  const { radius, center, coast } = island;
+  if (framing === "Detail") {
+    return {
+      width,
+      height,
+      center: { x: center.x, y: center.y - 7 },
+      zoom: Math.min(2.4, Math.min(width, height) / (radius * 1.65)),
+    };
+  }
+  // Fit the highlighted coastline and the stationary landing. This composition
+  // is independent of the turtle's pose, including while it is in open water.
+  const bounds = (axis: "x" | "y") => {
+    const shore = coast.map((p) => p[axis]);
+    return [
+      Math.min(Math.min(...shore) - 30, island.dock[axis] - 46),
+      Math.max(Math.max(...shore) + 30, island.dock[axis] + 46),
+    ];
+  };
+  const [left, right] = bounds("x");
+  const [top, bottom] = bounds("y");
+  const zoom = Math.max(
+    0.12,
+    Math.min(
+      2.4,
+      Math.min(width, height) / (radius * 2.95),
+      (width - 16) / (right - left),
+      (height - 16) / (bottom - top),
+    ),
+  );
+  const halfW = (width - 16) / (2 * zoom),
+    halfH = (height - 16) / (2 * zoom);
+  return {
+    width,
+    height,
+    zoom,
+    center: {
+      x: Math.max(right - halfW, Math.min(center.x, left + halfW)),
+      y: Math.max(bottom - halfH, Math.min(center.y + 18, top + halfH)),
+    },
+  };
+}
+
 export function turtleScreenScale({ width, height, zoom }: AtlasView) {
   const minimum = width < 600 || height < 330 ? 0.26 : 0.48;
   return Math.min(zoom * 1.7, Math.max(minimum, zoom * 0.92));

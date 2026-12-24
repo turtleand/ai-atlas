@@ -1,75 +1,174 @@
-import type { Landmark } from "./atlas-model";
+import { memo, useId } from "react";
+import type { AtlasIsland, Landmark } from "./atlas-model";
 
-// The same small vocabulary is used by the SVG scene and procedural 3D model.
-export function AtlasLandmark({
-  kind,
-  accent,
-  studyFolio = false,
+/** The six shore instruments, in world coordinates around the island anchor. */
+export const AtlasLandmark = memo(function AtlasLandmark({
+  island,
 }: {
-  kind: Landmark;
-  accent: string;
-  studyFolio?: boolean;
+  island: AtlasIsland;
 }) {
-  const ink = "#203743",
-    wall = "#d0d4c2",
-    roof = "#3d5a68";
+  const key = useId();
+  const url = (s: string) => "url(#" + key + s + ")";
+  const { landmark: kind, accent, palette } = island;
+  const ink = "#111333";
+  const light = "#c2fcff";
+  const dark = "#17214c";
+  const lamp = "#ffce62";
+  const glow = "#6bfbfa";
+  const wall = url("wall"),
+    gold = url("gold"),
+    enamel = url("enamel");
+  const hatch = url("hatch");
+  const gradients = {
+    wall: ["#c6f6ff", "#7fadd6", "#40568c", "#263467", "#465595"],
+    gold: ["#fffcdc", "#ffc354", "#b76434", "#583656", "#ffa64a"],
+    enamel: [light, glow, accent, palette.land, dark],
+    rim: [light, accent, "#4d6281", dark, "#87729e"],
+    brass: ["#fff9cb", "#ffc674", "#683959", "#372455", "#e6904a"],
+    copper: ["#ffe78d", "#ed8a42", "#ab4244", "#642b53", "#371c45"],
+  };
+  const roof = enamel;
+  const tilt = url("rim");
+  function beacon(x: number, y: number, r = 2.3, color = lamp) {
+    return (
+      <g transform={`translate(${x} ${y})`}>
+        <circle r={r + 1} fill={gold} />
+        <circle r={r} fill={color} stroke="none" />
+        <circle r={r * 0.52} fill={light} stroke="none" />
+        <circle
+          r={r * 6}
+          fill={url(color === lamp ? "amber" : "aqua")}
+          stroke="none"
+        />
+      </g>
+    );
+  }
+  const strokes = (d: string, stroke = ink, strokeWidth = 1) => (
+    <path d={d} fill="none" stroke={stroke} strokeWidth={strokeWidth} />
+  );
+  const strut = (d: string, w = 4) => (
+    <>
+      {strokes(d, ink, w + 2)}
+      {strokes(d, gold, w)}
+      {strokes(d, light, 0.8)}
+    </>
+  );
+  const gleam = (x: number, y: number, size = 1) => (
+    <g
+      transform={`translate(${x} ${y}) scale(${size})`}
+      stroke="none"
+      className="atlas-beacon"
+    >
+      <circle r="12" fill={url("aqua")} opacity=".55" />
+      <path d="M-7 0Q0 0 0-10Q0 0 7 0Q0 0 0 10Q0 0-7 0" fill="#fff8df" />
+    </g>
+  );
   return (
-    <g stroke={ink} strokeWidth="1.5" strokeLinejoin="round">
+    <g
+      stroke={ink}
+      strokeWidth={0.85}
+      strokeLinejoin="round"
+      strokeLinecap="round"
+    >
+      <defs>
+        {Object.entries(gradients).map(([id, colors]) => (
+          <linearGradient
+            key={id}
+            id={key + id}
+            x1=".05"
+            x2=".92"
+            y1="0"
+            y2={id === "enamel" || id === "copper" ? ".65" : ".24"}
+          >
+            {colors.map((c, i) => (
+              <stop key={i} offset={i / 4} stopColor={c} />
+            ))}
+          </linearGradient>
+        ))}
+        {[
+          ["amber", lamp],
+          ["aqua", glow],
+          ["shade", "#030520"],
+          ["reflection", accent],
+        ].map(([id, c]) => (
+          <radialGradient key={id} id={key + id}>
+            <stop stopColor={c} stopOpacity=".88" />
+            <stop offset=".4" stopColor={c} stopOpacity=".36" />
+            <stop offset="1" stopColor={c} stopOpacity="0" />
+          </radialGradient>
+        ))}
+        <pattern
+          id={key + "hatch"}
+          width="3"
+          height="3"
+          patternUnits="userSpaceOnUse"
+        >
+          <path
+            stroke={ink}
+            strokeWidth={0.5}
+            opacity={0.43}
+            d="M-1 2L2-1M0 4L4 0M2 5L5 2"
+          />
+        </pattern>
+      </defs>
       <ellipse
-        cy="24"
-        rx="59"
-        ry="18"
-        fill="#173d32"
-        opacity=".28"
+        cx="8"
+        cy="28"
+        rx="73"
+        ry="30"
+        fill={url("shade")}
         stroke="none"
       />
-      <path
-        d="M-62 17-45-1 26-8 62 14 44 38-24 47Z"
-        fill="#334d56"
-        stroke="#93aba6"
+      <ellipse
+        cx="3"
+        cy="34"
+        rx="66"
+        ry="22"
+        fill={url("shade")}
+        stroke="none"
       />
+      <ellipse
+        cy="42"
+        rx="47"
+        ry="14"
+        fill={url("reflection")}
+        opacity=".5"
+        stroke="none"
+      />
+      <path d="M-55 19V28A55 18 0 0 0 55 28V19" fill={url("brass")} />
+      <path d="M-53 25A53 18 0 0 0 53 25V29A53 18 0 0 1-53 29Z" fill={dark} />
       <path
-        d="M-61 20-24 44 43 35 59 17M-24 44V49M43 35V40"
+        d="M-54 26A54 19 0 0 0 54 26"
+        stroke={tilt}
+        strokeWidth="1.4"
         fill="none"
-        stroke={accent}
-        strokeWidth="2"
       />
       <path
-        d="M-48 28-39 33M-34 37-27 40M34 37 42 34"
-        stroke="#e3dfba"
-        strokeWidth="3"
+        d="M-51 22A51 18 0 0 0 51 22"
+        stroke="#fdde91"
+        strokeWidth="1.5"
+        strokeDasharray=".8 3"
+        fill="none"
       />
-      {kind === "pavilion" && (
-        <>
-          <ellipse cy="22" rx="55" ry="23" fill="#b7b291" />
-          <path
-            d="M-39 12V-24M-14 23V-13M15 23V-13M40 12V-24"
-            stroke={wall}
-            strokeWidth="6"
-          />
-          <path d="M-53-22 0-53 53-22 0 1Z" fill={accent} />
-          <path d="M0-53V1L53-22" fill="#ae8451" />
-          <path
-            d="M-25 8q12-13 23 0M9 8q12-13 23 0"
-            fill="none"
-            stroke={wall}
-            strokeWidth="5"
-          />
-        </>
-      )}
-      {kind === "pigment" && (
-        <>
-          {["#9d7477", "#d5ae70", "#75a2a0"].map((c, n) => (
-            <g key={c} transform={`translate(${(n - 1) * 33},${(n % 2) * 15})`}>
-              <path d="M-22-15 5-28 25-15 0 0Z" fill={c} />
-              <path d="M-22-15V7L0 23V0Z" fill="#78957d" />
-              <path d="M0 0 25-15V7L0 23Z" fill="#557964" />
-              <ellipse cy="-9" rx="12" ry="5" fill={c} stroke={wall} />
-            </g>
-          ))}
-          <path d="M-27-32-8-48M-13-26 7-46" stroke={wall} strokeWidth="4" />
-        </>
-      )}
+      <path d="M-53 29Q-49 36-24 40L-24 44Q-46 40-53 32Z" fill={gold} />
+      {strokes("M-51 31A53 16 0 0 0 51 31", glow, 1.4)}
+      <ellipse cy="20" rx="55" ry="18" fill={gold} />
+      <ellipse cy="20" rx="51" ry="15" fill={wall} />
+      <ellipse cy="19" rx="46" ry="13" fill={palette.shadow} opacity=".83" />
+      <ellipse
+        cy="20"
+        rx="48"
+        ry="14"
+        stroke={light}
+        strokeWidth=".65"
+        fill="none"
+        opacity=".78"
+      />
+      <ellipse cy="21" rx="40" ry="10" fill={url("shade")} stroke="none" />
+      {[-42, -24, 0, 24, 42].map((x) => (
+        <g key={x}>{beacon(x, 42 - x * x * 0.004, 1.2)}</g>
+      ))}
+
       {kind === "cinema" && (
         <>
           <path d="M-48 24-45-43 41-36 47 26Z" fill={wall} />
@@ -81,45 +180,6 @@ export function AtlasLandmark({
             stroke="#a79d78"
             strokeWidth="7"
           />
-        </>
-      )}
-      {kind === "workshop" && (
-        <>
-          <path d="M-44-14V24L0 39 44 21V-16L0-31Z" fill={wall} />
-          <path d="M0 39V-5L44-16V21Z" fill="#91a894" />
-          <path d="M-53-14-9-45 48-24 0 0Z" fill={roof} />
-          <path d="M-9-45 3-22 0 0 48-24Z" fill={accent} />
-          <path
-            d="M-32 4-22 8-32 13M-10 12-17 16-10 21"
-            fill="none"
-            stroke={ink}
-            strokeWidth="3"
-          />
-          <path d="M13 12 31 6V24L13 31Z" fill={ink} />
-        </>
-      )}
-      {kind === "observatory" && (
-        <>
-          <path d="M-32-5V22Q0 44 33 22V-5" fill={wall} />
-          <ellipse cy="-5" rx="33" ry="17" fill={roof} />
-          <path d="M-34-6C-35-59 35-59 35-6Z" fill={accent} />
-          <path
-            d="M0-44Q-15-30-10-6M0-44Q13-29 17-6"
-            fill="none"
-            stroke="#497c86"
-          />
-          <path d="M-4-20 24-52 36-45 9-13Z" fill={wall} />
-          <ellipse cx="30" cy="-49" rx="9" ry="5" fill="#284d55" />
-          <path d="M-10 20V7Q0-5 10 7V24" fill={ink} />
-          {studyFolio && (
-            <>
-              <path
-                d="M14 27 26 24 31 28 42 22 48 31 37 38 30 34 20 38Z"
-                fill={wall}
-              />
-              <path d="M31 28 37 38M20 30l6-2m13 1 4-3" fill="none" />
-            </>
-          )}
         </>
       )}
       {kind === "library" && (
@@ -134,28 +194,6 @@ export function AtlasLandmark({
           <path d="M-6 21-19 17V-5L-6-1 8-6V17Z" fill={accent} />
         </>
       )}
-      {kind === "utilities" && (
-        <>
-          {[-1, 0, 1].map((n) => (
-            <g key={n} transform={`translate(${n * 31},${-Math.abs(n) * 7})`}>
-              <path d="M-14-25 4-33 21-23V25L3 34-14 25Z" fill={wall} />
-              <path d="M3-17 21-23V25L3 34Z" fill="#829c87" />
-              <path
-                d="M-8-13-1-10M-8-4-1-1M-8 5-1 8"
-                stroke={ink}
-                strokeWidth="3"
-              />
-              <circle cx="-5" cy="18" r="2" fill={accent} />
-            </g>
-          ))}
-          <path
-            d="M-49 31-25 41 1 41 25 36"
-            stroke={accent}
-            fill="none"
-            strokeWidth="3"
-          />
-        </>
-      )}
       {kind === "harbor" && (
         <>
           <path d="M-45 13-9 28 44 5V16L-9 40-45 23Z" fill="#bbaa7e" />
@@ -164,35 +202,6 @@ export function AtlasLandmark({
           <path d="M-17-30 3-49 25-31Z" fill={accent} />
           <path d="M-3-22H12V-8H-3Z" fill="#e5c47b" />
           <path d="M-32 5-29-12-17 8ZM29-2 34-18 45-6Z" fill={accent} />
-        </>
-      )}
-      {kind === "recording" && (
-        <>
-          <path d="M-35 20-9 7 36 16 12 29Z" fill={wall} />
-          <path d="M-35 20 12 29 36 16V25L12 38-35 29Z" fill="#82a296" />
-          <path d="M12 29V38" fill="none" />
-          <path
-            d="M-33-47Q-46-36-33-25M33-47Q46-36 33-25"
-            fill="none"
-            stroke={accent}
-            strokeLinecap="round"
-            strokeWidth="4"
-          />
-          <rect x="-15" y="-66" width="30" height="49" rx="15" fill={accent} />
-          <path
-            d="M-8-53H8M-8-45H8M-8-37H8"
-            fill="none"
-            stroke={ink}
-            strokeLinecap="round"
-            strokeWidth="3"
-          />
-          <path
-            d="M-22-34V-28A22 22 0 0 0 22-28V-34M0-6V22M-13 22H13"
-            fill="none"
-            stroke={wall}
-            strokeLinecap="round"
-            strokeWidth="5"
-          />
         </>
       )}
       {kind === "jetty" && (
@@ -208,32 +217,6 @@ export function AtlasLandmark({
           <path d="M29 4V-22L45-17 29-11" fill={accent} />
         </>
       )}
-      {/* Small authored fittings give each familiar landmark its frontier role. */}
-      {kind === "pavilion" && (
-        <>
-          <path
-            d="M0-54V-76M-13-67 0-74 13-67M-20-60 0-70 20-60"
-            fill="none"
-            stroke={accent}
-            strokeWidth="3"
-          />
-          <circle cy="-78" r="4" fill={accent} />
-          <path
-            d="M-27 12-12 20 14 16 25 8"
-            fill="none"
-            stroke={accent}
-            strokeWidth="3"
-          />
-        </>
-      )}
-      {kind === "pigment" &&
-        [-1, 0, 1].map((n) => (
-          <g key={n} transform={`translate(${n * 33},${n === 0 ? 6 : -9})`}>
-            <path d="M-10-25 0-52 12-27 0-16Z" fill={accent} />
-            <path d="M0-52V-16L12-27Z" fill="#6c4f86" />
-            <path d="M-13-12H13" stroke="#e0dbcf" strokeWidth="3" />
-          </g>
-        ))}
       {kind === "cinema" && (
         <>
           <path
@@ -250,37 +233,6 @@ export function AtlasLandmark({
           <path d="M-29 37-7 28 25 33 7 43Z" fill="#334d56" stroke={accent} />
         </>
       )}
-      {kind === "workshop" && (
-        <>
-          <path d="M28-25V-58L40-63 48-57V-20" fill={roof} />
-          <path
-            d="M34-49 42-52M34-41 42-44M34-33 42-36"
-            stroke={accent}
-            strokeWidth="3"
-          />
-          <path d="M-30 28-51 40-27 50-6 38Z" fill="#334d56" stroke={accent} />
-          <path d="M-37 35-15 44M-44 39-23 48" stroke={wall} strokeWidth="3" />
-        </>
-      )}
-      {kind === "observatory" && (
-        <>
-          <ellipse
-            cy="-6"
-            rx="39"
-            ry="19"
-            fill="none"
-            stroke={accent}
-            strokeWidth="3"
-          />
-          <path
-            d="M-40 15V-39M-45-40H-35M-44-48-40-52-36-48"
-            fill="none"
-            stroke={wall}
-            strokeWidth="2"
-          />
-          <circle cx="-40" cy="-40" r="3" fill={accent} />
-        </>
-      )}
       {kind === "library" && (
         <>
           <path d="M-23-27-6-43 13-33-4-18Z" fill={accent} />
@@ -291,21 +243,6 @@ export function AtlasLandmark({
             strokeWidth="2"
           />
           <path d="M-41 22-9 33M15 33 41 23" stroke={accent} strokeWidth="3" />
-        </>
-      )}
-      {kind === "utilities" && (
-        <>
-          <path
-            d="M-32-33V-51M0-31V-55M31-33V-49"
-            stroke={accent}
-            strokeWidth="3"
-          />
-          <path
-            d="M-10 34-9 23 3 17 15 24V35L3 42Z"
-            fill={roof}
-            stroke={accent}
-          />
-          <path d="M-4 27 3 23 10 27 3 33Z" fill={accent} />
         </>
       )}
       {kind === "harbor" && (
@@ -339,9 +276,388 @@ export function AtlasLandmark({
           />
         </>
       )}
+      {kind === "pavilion" && (
+        <>
+          <path d="M-44-16V13Q0-3 44 13V-16Z" fill={dark} />
+          <path d="M-44-16V13Q0-3 44 13V-16Z" fill={hatch} />
+          <ellipse cy="16" rx="43" ry="12.5" fill={gold} />
+          <ellipse cy="16" rx="34" ry="9" fill={dark} />
+          {[-28, 0, 28].map((x) => (
+            <g key={x} transform={`translate(${x} ${x === 0 ? -7 : -11})`}>
+              <path d="M-6 0H6L4 10H-4Z" fill={lamp} />
+              {beacon(0, 5, 3.2)}
+              <path d="M-5 10H5M0 10V15" />
+            </g>
+          ))}
+          <path d="M-9 3H9V13H0L-5 18V13H-9Z" fill={wall} />
+          {strokes("M-5 8h.2M0 8h.2M5 8h.2", ink, 2.4)}
+          {[-42, -15, 15, 42].map((x) => (
+            <g
+              key={x}
+              transform={`translate(${x} ${Math.abs(x) === 42 ? 13 : 25})`}
+            >
+              <rect x="-3.1" y="-39" width="6.2" height="39" fill={wall} />
+              <path d="M-5 0V-5H5V0ZM-4-30V-25H4V-30Z" fill={gold} />
+              {strokes("M-1-24V-8", light, 1.4)}
+            </g>
+          ))}
+          <path
+            d="M-55-21Q-21-33 0-55Q24-31 55-21L52-14Q0 10-52-14Z"
+            fill={dark}
+          />
+          <path
+            d="M-55-21Q-24-24 0-50Q20-26 55-21Q0 6-55-21Z"
+            fill={url("copper")}
+          />
+          <path d="M0-50Q19-27 55-21Q26-8 0-8Z" fill={hatch} stroke="none" />
+          {[-50, -34, -18, 0, 18, 34, 50].map((x) => (
+            <g key={x}>
+              {strokes(
+                `M0-50 Q${x * 0.3}-25 ${x} ${-8 - x * x * 0.0046}`,
+                ink,
+                2.2,
+              )}
+              {strokes(
+                `M0-50 Q${x * 0.3}-25 ${x} ${-8 - x * x * 0.0046}`,
+                x < 1 ? light : lamp,
+                1.05,
+              )}
+            </g>
+          ))}
+          <path d="M-25-36Q-11-38 0-54Q11-38 25-36Q0-26-25-36Z" fill={enamel} />
+          {strokes("M-55-21Q0 6 55-21M-25-36Q0-26 25-36M0-54V-60", lamp, 2)}
+          {strokes("M-52-18Q0 9 52-18", gold, 0.85)}
+          {strokes("M-44-17Q0 5 44-17", light, 0.5)}
+          <path
+            d="M-44-19Q0 2 44-19"
+            fill="none"
+            stroke={lamp}
+            strokeDasharray="1 4"
+          />
+          <ellipse
+            cy="6"
+            rx="36"
+            ry="21"
+            fill={url("amber")}
+            stroke="none"
+            opacity=".5"
+          />
+          {beacon(0, -58, 3)}
+          {gleam(0, -58, 0.82)}
+          {beacon(0, -6, 2.5)}
+          {[-53, 53].map((x) => (
+            <g key={x}>{beacon(x, -17, 2)}</g>
+          ))}
+          <path d="M-14 28H14L22 39H-22Z" fill={wall} />
+          {strokes("M-16 31H16M-19 35H19")}
+        </>
+      )}
+
+      {kind === "pigment" && (
+        <>
+          <g transform="translate(-3 -12) rotate(34)">
+            <path d="M-2 34L-3-35H3L2 34Z" fill={gold} />
+            <path d="M-4-35Q-7-43 2-54Q2-46 5-43L3-35Z" fill={accent} />
+          </g>
+          {[-1, 1, 0].map((n, i) => {
+            const pigment = ["#ff80b4", "#5ce4ff", "#efadff"][i];
+            return (
+              <g key={n} transform={`translate(${n * 33} ${n ? -10 : 5})`}>
+                <path d="M-21 4L0-7L21 4V26L0 36L-21 26Z" fill={wall} />
+                <path d="M0 14L21 4V26L0 36Z" fill={dark} />
+                <path
+                  d="M-20 6L0 16L20 6M-19 24L0 34L19 24"
+                  fill="none"
+                  stroke={light}
+                  strokeWidth=".55"
+                />
+                <path
+                  d="M-20 8L-3 16V30L-20 22Z"
+                  fill={url("reflection")}
+                  stroke="none"
+                />
+                <path d="M0 14L21 4V26L0 36Z" fill={hatch} />
+                <path d="M-22 4L0-7L22 4L0 15Z" fill={gold} />
+                <ellipse cy="4" rx="15" ry="6" fill={ink} />
+                <ellipse cy="5" rx="12" ry="4" fill={pigment} />
+                <ellipse
+                  cy="4"
+                  rx="10"
+                  ry="3"
+                  fill={url("reflection")}
+                  stroke={light}
+                  strokeWidth=".5"
+                />
+                <ellipse
+                  cy="1"
+                  rx="17"
+                  ry="8"
+                  fill={url("aqua")}
+                  stroke="none"
+                  opacity=".48"
+                />
+                <path
+                  d="M-7 -12L-9 5Q0 9 9 5L7 -12"
+                  fill={pigment}
+                  opacity=".24"
+                  stroke="none"
+                />
+                {strokes("M-20 10L0 20L20 10M-20 23L0 33L20 23", glow, 2.5)}
+                <path d="M-18 13L-4 20V28L-18 21Z" fill={pigment} />
+                {strokes("M6 21l11-6M6 25l11-6", accent)}
+                <g transform={n ? "scale(.93)" : "scale(1.13 1.19)"}>
+                  <path d="M0-50L15-19L0 1L-15-19Z" fill={pigment} />
+                  <path d="M0-50L-5-21L-15-19Z" fill={light} />
+                  <path
+                    d="M0-50L6-21L-5-21Z"
+                    fill={tilt}
+                    opacity=".62"
+                    stroke="none"
+                  />
+                  <path
+                    d="M0-43L3-24L-3-22Z"
+                    fill={light}
+                    opacity=".7"
+                    stroke="none"
+                  />
+                  <path d="M0-50L6-21L15-19L0 1L6-21Z" fill={palette.shadow} />
+                  <path
+                    d="M-15-19L-5-21L6-21L15-19L0 1Z"
+                    fill={enamel}
+                    opacity=".65"
+                  />
+                  <path d="M-15-19L-5-21L0 1Z" fill={hatch} />
+                  {strokes("M-5-21L0-4L5-21M-12-22L-3-41", light, 0.55)}
+                  {gleam(-4, -26, 0.58)}
+                  {strokes("M0-47L-5-21L0 0M-15-19L-5-21L6-21L15-19", light, 1)}
+                  <path
+                    d="M0-32L1-25L6-24L1-23L0-16L-1-23L-6-24L-1-25Z"
+                    fill={light}
+                    stroke="none"
+                  />
+                  <ellipse
+                    cy="-17"
+                    rx="27"
+                    ry="41"
+                    fill={url("aqua")}
+                    opacity=".42"
+                    stroke="none"
+                  />
+                </g>
+              </g>
+            );
+          })}
+        </>
+      )}
+
+      {kind === "workshop" && (
+        <>
+          <path d="M-45-17L-3 0L44-20V20L-3 40L-45 23Z" fill={wall} />
+          <path d="M-3 0L44-20V20L-3 40Z" fill={dark} />
+          <path d="M-3 0L44-20V20L-3 40Z" fill={hatch} />
+          <path d="M-40-1L-9 10V29L-40 18Z" fill={ink} stroke={tilt} />
+          <path
+            d="M-40-1L-9 10V16L-40 9Z"
+            fill={url("aqua")}
+            opacity=".3"
+            stroke="none"
+          />
+          {strokes("M-42 20L-8 32M-41 22L-7 34", gold, 0.8)}
+          {strokes("M-31 7l-5 3 5 6M-19 12l5 6-5 3M-22 10l-5 10", glow, 2.6)}
+          <path d="M9 34V8L32-2V24Z" fill={gold} />
+          <path d="M12 33V11L29 3V26Z" fill={ink} />
+          {strokes("M14 15L27 9M14 19L27 13M14 23L27 17", glow, 1.4)}
+          <path d="M8 34L31 24L45 30L22 41Z" fill={wall} />
+          {strokes("M12 36L35 26M17 39L40 29")}
+          <path d="M-53-15L-16-48L52-25L-3 5Z" fill={enamel} />
+          <path d="M-53-15L-16-48L-3 5Z" fill={dark} />
+          <path d="M-53-15L-16-48L-3 5Z" fill={hatch} />
+          {[-1, 0, 1, 2].map((i) => (
+            <path
+              key={i}
+              d={`M${-12 + i * 3} ${-34 + i * 10}L${36 - i * 10} ${-16 + i * 5.35}`}
+              stroke={ink}
+              opacity=".75"
+            />
+          ))}
+          {strokes("M-53-15L-16-48L52-25L-3 5Z M-16-48L-3 5", gold, 3.5)}
+          <path
+            d="M-47-16L-17-43L-6-1M-13-45L44-25"
+            stroke={light}
+            opacity=".6"
+            fill="none"
+          />
+          <path
+            d="M-9-34L22-23V-18L26-17M-7-24L3-20V-15L18-10"
+            fill="none"
+            stroke={light}
+            strokeWidth=".76"
+            opacity=".78"
+          />
+          <circle cx="18" cy="-10" r="1.2" fill={glow} stroke="none" />
+          <circle cx="-23" cy="-19" r="9" fill={gold} />
+          <circle cx="-23" cy="-19" r="6" fill={glow} />
+          {strokes("M-23-25V-13M-29-19H-17", gold, 2)}
+          <path d="M19-25V-51L34-57L46-52V-26L31-19Z" fill={wall} />
+          <path d="M31-19V-45L46-52V-26Z" fill={dark} />
+          <path d="M17-51L34-59L48-52L31-44Z" fill={gold} />
+          <path d="M24-51L34-55L41-52L31-48Z" fill={ink} />
+          {strokes("M35-41l8-4M35-35l8-4M35-29l8-4", glow, 2.6)}
+          <circle
+            cx="-23"
+            cy="-19"
+            r="15"
+            fill={url("aqua")}
+            opacity=".45"
+            stroke="none"
+          />
+          {gleam(-27, -24, 0.65)}
+          {beacon(3, 12)}
+          {beacon(38, -3)}
+        </>
+      )}
+
+      {kind === "observatory" && (
+        <>
+          {strut("M-45 18V-31M-50-28H-40", 2)}
+          {beacon(-45, -34)}
+          <path d="M-37-6V20A37 15 0 0 0 37 20V-6Z" fill={wall} />
+          <path d="M10-6V34Q36 31 37 20V-6Z" fill={hatch} stroke="none" />
+          <path d="M-39-9V-2A39 15 0 0 0 39-2V-9" fill={dark} />
+          <path d="M-38-8C-38-61 38-61 38-8A38 15 0 0 1-38-8Z" fill={enamel} />
+          <path
+            d="M0-48Q31-44 38-8Q34 5 10 6Q26-15 0-48"
+            fill={hatch}
+            stroke="none"
+          />
+          {strokes(
+            "M0-47Q-31-24-21 4M0-47Q-12-20-7 6M0-47Q17-19 9 6M0-47Q30-29 26 3",
+            gold,
+            1.6,
+          )}
+          {strokes("M-38-8A38 15 0 0 0 38-8", gold, 3.6)}
+          <path d="M-11 34V20A11 10 0 0 1 11 20V34Z" fill={ink} />
+          {strokes("M-6 29V20A6 6 0 0 1 6 20V29M0 15V30M-6 21H6", lamp, 1.6)}
+          <path d="M-11 33H11L17 43H-17Z" fill={wall} />
+          {strokes("M-12 36H12M-14 39H14")}
+          {beacon(-20, 19)}
+          {beacon(20, 19)}
+          <g transform="translate(1 -18) rotate(40)">
+            <rect x="-7" y="-16" width="14" height="23" rx="4" fill={gold} />
+            <rect x="-10" y="-45" width="20" height="33" rx="3" fill={wall} />
+            {[-43, -32, -18].map((y) => (
+              <rect key={y} x="-11" y={y} width="22" height="4" fill={gold} />
+            ))}
+            <ellipse cy="-45" rx="13" ry="7" fill={gold} />
+            <ellipse cy="-45" rx="10" ry="5" fill={ink} />
+            <ellipse cy="-45" rx="7" ry="3.5" fill={enamel} />
+            <ellipse
+              cy="-45"
+              rx="9"
+              ry="4"
+              fill="none"
+              stroke={light}
+              strokeWidth=".65"
+            />
+            <path d="M-7-40V-30M-7-28V-20" stroke={light} opacity=".65" />
+            {gleam(-5, -47, 0.72)}
+            <ellipse
+              cx="-3"
+              cy="-46"
+              rx="2.5"
+              ry="1.5"
+              fill={light}
+              stroke="none"
+            />
+          </g>
+          <path d="M16 28Q23 21 31 26L43 18L54 30L39 40L26 42Z" fill={gold} />
+          <path
+            d="M16 26Q23 20 31 25Q35 18 43 17L53 28Q45 29 39 38Q34 35 26 40Z"
+            fill={wall}
+          />
+          {strokes(
+            "M31 25L39 38M22 27l6-1M25 30l6-1M28 33l6-1M37 25l5-4M39 28l5-4M41 31l5-4",
+          )}
+        </>
+      )}
+
+      {kind === "utilities" && (
+        <>
+          {[-1, 1, 0].map((n) => (
+            <g key={n} transform={`translate(${n * 34} ${n ? -6 : 5})`}>
+              {strut("M0-34V-51", 2)}
+              {beacon(0, -51, 2)}
+              {gleam(0, -51, 0.54)}
+              {strokes("M-10-40Q0-49 10-40", glow, 0.64)}
+              <path d="M-19-26L0-34L19-26V25L0 34L-19 25Z" fill={wall} />
+              <path d="M0-17L19-26V25L0 34Z" fill={dark} />
+              <path d="M0-17L19-26V25L0 34Z" fill={hatch} />
+              <path d="M-20-26L0-35L20-26L0-16Z" fill={gold} />
+              <ellipse cy="-26" rx="10" ry="5" fill={dark} />
+              {strokes("M-7-26H7M0-29V-23", accent)}
+              {[-13, -4, 5, 14].map((y) => (
+                <g key={y} transform={`translate(0 ${y})`}>
+                  <path d="M-16-4L-3 2V8L-16 2Z" fill={ink} />
+                  {strokes("M-13 0l4 2M4 4L15-1", glow, 1.8)}
+                  <circle cx="-6" cy="4" r="1.2" fill={lamp} stroke="none" />
+                </g>
+              ))}
+              {strokes("M-18 21L0 29L18 21", gold, 2)}
+            </g>
+          ))}
+          <path
+            d="M-11 24L0 18L11 24V36L0 42L-11 36Z"
+            fill={dark}
+            stroke={lamp}
+            strokeWidth="2"
+          />
+          {strokes("M-6 27L0 24L6 27L0 31Z M0 31V37", glow, 2)}
+        </>
+      )}
+
+      {kind === "recording" && (
+        <>
+          <path d="M-36 19L0 4L36 19V26L0 39L-36 26Z" fill={dark} />
+          <path d="M-36 19L0 4L36 19L0 32Z" fill={wall} />
+          <ellipse cy="19" rx="20" ry="7" fill={gold} />
+          <ellipse cy="18" rx="13" ry="4" fill={dark} />
+          {strut("M0 17V-2M-26-25A26 24 0 0 0 26-25", 5)}
+          <rect x="-18" y="-58" width="36" height="49" rx="17" fill={gold} />
+          <rect x="-15" y="-55" width="30" height="43" rx="14" fill={enamel} />
+          <rect
+            x="-15"
+            y="-55"
+            width="30"
+            height="43"
+            rx="14"
+            fill={hatch}
+            stroke="none"
+          />
+          {[-46, -40, -34, -28, -22].map((y) => (
+            <path
+              key={y}
+              d={`M-11 ${y}h8m6 0h8`}
+              stroke={ink}
+              strokeWidth="3.5"
+            />
+          ))}
+          {strokes("M0-56V-12", gold, 3)}
+          {strokes("M-13-34V-43Q-13-53-2-53", light, 0.9)}
+          {gleam(-10, -49, 0.82)}
+          {strokes("M-18 22L0 30L18 22", glow, 1)}
+          {beacon(-26, -24, 3)}
+          {beacon(26, -24, 3)}
+          {[-1, 1].map((s) => (
+            <g key={s} transform={`scale(${s} 1)`}>
+              {strokes("M31-44Q39-36 31-28M39-51Q53-36 39-21", ink, 5)}
+              {strokes("M31-44Q39-36 31-28M39-51Q53-36 39-21", glow, 3)}
+            </g>
+          ))}
+        </>
+      )}
     </g>
   );
-}
+});
 
 export function AtlasGlyph({ kind }: { kind: Landmark | "tool-arrow" }) {
   const paths: Record<typeof kind, string> = {
@@ -353,7 +669,8 @@ export function AtlasGlyph({ kind }: { kind: Landmark | "tool-arrow" }) {
     library: "M8 4 1 2v10l7 2 7-2V2ZM8 4v10",
     utilities: "M2 1h12v14H2ZM5 4h6M5 8h6M5 12h6",
     harbor: "M6 1h4v5H6ZM1 11h4v4H1ZM11 11h4v4h-4ZM8 6v3H3v2M8 9h5v2",
-    recording: "M8 1a2 2 0 0 1 2 2v4a2 2 0 0 1-4 0V3a2 2 0 0 1 2-2ZM3.5 7a4.5 4.5 0 0 0 9 0M8 11.5V15M5.5 15h5",
+    recording:
+      "M8 1a2 2 0 0 1 2 2v4a2 2 0 0 1-4 0V3a2 2 0 0 1 2-2ZM3.5 7a4.5 4.5 0 0 0 9 0M8 11.5V15M5.5 15h5",
     jetty: "m1 5 7-4 7 4v7l-7 3-7-3ZM1 5l7 4 7-4M8 9v6",
     "tool-arrow": "M3 13 13 3M6 3h7v7",
   };

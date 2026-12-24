@@ -7,7 +7,7 @@ import type { Tool } from "../../utils/parseTools";
 import type { AtlasScene, Point } from "./atlas-model";
 import { fitScene } from "./atlas-camera";
 import { projection, type AtlasView } from "./useAtlas";
-import { shoreSignpostLayout } from "./shore-signposts";
+import { shoreConnection, shoreSignpostLayout } from "./shore-signposts";
 
 import { AtlasGlyph } from "./AtlasLandmark";
 
@@ -115,13 +115,19 @@ export function AtlasDiscovery({
         : Math.max(height, scene.height * zoom * (depth ? 0.72 : 1)),
     };
     const signs = shoreSignpostLayout(
-      scene, frame, depth, compact, experimentalFallback,
+      scene,
+      frame,
+      depth,
+      compact,
+      experimentalFallback,
     );
     return {
       frame,
       signs,
       captions:
-        compact || zoom < 0.55 ? [] : seaCaptionLayout(scene, frame, depth, signs),
+        compact || zoom < 0.55
+          ? []
+          : seaCaptionLayout(scene, frame, depth, signs),
     };
   }, [scene, zoom, width, height, depth, compact, experimentalFallback]);
   const dx =
@@ -130,6 +136,54 @@ export function AtlasDiscovery({
   const dy =
     (height - layout.frame.height) / 2 +
     (layout.frame.center.y - view.center.y) * zoom * (depth ? 0.72 : 1);
+  // Keep a visible landmark's tool attached at close range, even when its
+  // normal shoreline anchor is below the viewport. Hover never moves a sign.
+  const signs = layout.signs.map((sign) => ({
+    ...sign,
+    x: sign.x + dx,
+    y: sign.y + dy,
+    anchor: { x: sign.anchor.x + dx, y: sign.anchor.y + dy },
+    end: { x: sign.end.x + dx, y: sign.end.y + dy },
+  }));
+  if (zoom > 0.54)
+    for (const sign of signs) {
+      const center = projection(sign.island.center, view, depth);
+      if (center.x < 0 || center.x > width || center.y < 0 || center.y > height)
+        continue;
+      const inset = (v: number, size: number, extent: number) =>
+        Math.min(extent - size / 2 - 18, Math.max(size / 2 + 18, v));
+      let x = inset(sign.x, sign.w, width);
+      let y = inset(sign.y, sign.h, height);
+      if (x === sign.x && y === sign.y) continue;
+      const coast = sign.island.coast.map((p) => projection(p, view, depth));
+      // Slide along the lower or upper rim towards open water as land fills
+      // the viewport. In portrait the corner can be the only free space.
+      if (sign.y !== y) {
+        const row = coast
+          .filter((p) => Math.abs(y - p.y) < sign.h / 2 + zoom * 26)
+          .map((p) => p.x);
+        if (row.length) {
+          const a = Math.min(...row),
+            b = Math.max(...row);
+          const gap = sign.w / 2 + zoom * 22;
+          const target = inset(
+            a > width - b ? a - gap : b + gap,
+            sign.w,
+            width,
+          );
+          x += (target - x) * Math.min(1, Math.abs(sign.y - y) / 70);
+        }
+      } else {
+        // Side plaques must clear the central instrument at close range.
+        y +=
+          (height - sign.h / 2 - 18 - y) *
+          Math.min(1, Math.abs(sign.x - x) / 85);
+      }
+      const next = { ...sign, x, y };
+      if (signs.some((other) => other !== sign && intersects(next, other)))
+        continue;
+      Object.assign(sign, { x, y }, shoreConnection(next, coast));
+    }
   const peek = (tool: Tool, element: HTMLElement) => {
     const r = element.getBoundingClientRect();
     onPreview({
@@ -138,7 +192,12 @@ export function AtlasDiscovery({
         12,
         Math.min(window.innerWidth - 292, r.x + r.width / 2 - 140),
       ),
-      y: Math.min(window.innerHeight - 150, r.bottom + 8),
+      y: Math.max(
+        8,
+        r.bottom + 130 > window.innerHeight
+          ? Math.min(window.innerHeight, r.top) - 120
+          : r.bottom + 8,
+      ),
     });
   };
   const buttonProps = (
@@ -203,13 +262,13 @@ export function AtlasDiscovery({
             strokeOpacity=".28"
           />
         ))}
-        {layout.signs.map(({ island, anchor, end }) => (
+        {signs.map(({ island, anchor, end }) => (
           <path
             key={island.id}
             className="atlas-signpost-leader"
             data-emphasis={activeId === island.id ? "active" : "muted"}
             style={{ "--island-accent": island.accent } as CSSProperties}
-            d={`M${anchor.x + dx},${anchor.y + dy}L${end.x + dx},${end.y + dy}`}
+            d={`M${anchor.x},${anchor.y}L${end.x},${end.y}`}
             fill="none"
             stroke={island.accent}
             strokeWidth="1"
@@ -230,10 +289,11 @@ export function AtlasDiscovery({
           {c.feature.name}
         </span>
       ))}
-      {layout.signs.map((sign) => {
+      {signs.map((sign) => {
         const { island, tools, w, h } = sign;
         const experimental = experimentalFallback?.has(island.id);
-        const point = { x: sign.x + dx, y: sign.y + dy };
+        const count = island.category.tools.length;
+        const point = { x: sign.x, y: sign.y };
         const clipped =
           point.x - w / 2 < 0 ||
           point.x + w / 2 > width ||
@@ -257,13 +317,14 @@ export function AtlasDiscovery({
             <button
               {...buttonProps(null, island.id, point, clipped)}
               className="atlas-signpost-category"
-              aria-label={experimental
-                ? `${island.category.name}, ${island.category.tools.length} experimental ${island.category.tools.length === 1 ? "tool" : "tools"}`
-                : `${island.category.name}, ${island.category.tools.length} tools`}
+              aria-label={`${island.category.name}, ${count} ${experimental ? "experimental " : ""}${count === 1 ? "tool" : "tools"}`}
               aria-pressed={selected === island.id}
             >
               <AtlasGlyph kind={island.landmark} />
               <span>{island.category.name}</span>
+              {count > tools.length && (
+                <span aria-hidden="true">+{count - tools.length}</span>
+              )}
             </button>
             {tools.map((tool) => (
               <button
@@ -276,7 +337,9 @@ export function AtlasDiscovery({
                 <AtlasGlyph kind="tool-arrow" />
               </button>
             ))}
-            {experimental && <p className="atlas-signpost-status">Experimental</p>}
+            {experimental && (
+              <p className="atlas-signpost-status">Experimental</p>
+            )}
           </div>
         );
       })}

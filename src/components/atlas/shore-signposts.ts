@@ -62,7 +62,7 @@ function areaOverlap(a: Rect, b: Rect, gap = 0) {
   return Math.max(0, x) * Math.max(0, y);
 }
 
-function shoreConnection(rect: Rect, coast: Point[]): Connection {
+export function shoreConnection(rect: Rect, coast: Point[]): Connection {
   const edge = (point: Point) => ({
     x: Math.max(rect.x - rect.w / 2, Math.min(rect.x + rect.w / 2, point.x)),
     y: Math.max(rect.y - rect.h / 2, Math.min(rect.y + rect.h / 2, point.y)),
@@ -132,25 +132,32 @@ export function shoreSignpostLayout(
         const tool = island.category.tools.find((entry) => entry.id === id);
         return tool ? [tool] : [];
       });
-      tools = featured.length ? featured.slice(0, toolLimit) : tools.slice(0, 1);
+      tools = featured.length
+        ? featured.slice(0, toolLimit)
+        : tools.slice(0, 1);
     }
     const showStatus = experimentalFallback?.has(island.id);
     const titleSize = compact ? 9.5 : 10.5;
     const toolSize = compact ? 11 : 12;
-    const titlePadding = compact ? 28 : 42;
+    const more = island.category.tools.length > tools.length;
+    const titlePadding = (compact ? 28 : 42) + (more ? 22 : 0);
     const toolPadding = compact ? 17 : 36;
     const textWidths = [
       textWidth(island.category.name, titleSize) + titlePadding,
       ...tools.map((tool) => textWidth(tool.name, toolSize) + toolPadding),
       ...(showStatus ? [textWidth("Experimental", 10) + 18] : []),
     ];
+    // A two-line Research title leaves a channel to the Code shore on phones.
     const w = Math.min(
       compact ? 142 : 220,
+      compact && island.id === "research"
+        ? Math.max(82, frame.width * 0.3 - 14)
+        : Infinity,
       frame.width - 12,
       Math.max(compact ? 63 : 98, ...textWidths),
     );
     const h =
-      (compact ? 20 : 24) +
+      24 +
       tools.length * 24 +
       (showStatus ? 18 : 0) +
       4 +

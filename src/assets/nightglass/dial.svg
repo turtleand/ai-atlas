@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-125 -125 250 250" fill="none">
+  <defs>
+    <linearGradient id="brass" x1="0" x2=".76" y1=".14" y2="1">
+      <stop stop-color="#b17844"/>
+      <stop offset=".19" stop-color="#ffebae"/>
+      <stop offset=".44" stop-color="#976845"/>
+      <stop offset=".7" stop-color="#ffd994"/>
+      <stop offset="1" stop-color="#61473e"/>
+    </linearGradient>
+    <linearGradient id="glass" x2=".25" y2="1">
+      <stop stop-color="#fbffff"/>
+      <stop offset=".42" stop-color="#83f9fb"/>
+      <stop offset="1" stop-color="#3173a2"/>
+    </linearGradient>
+    <g id="meridian">
+      <path d="M0 -118V-75M-38 -93L-31 -75M38 -93L31 -75" stroke="#dbae70" stroke-width=".85"/>
+      <path d="M-8 -104L0 -121L8 -104L0 -86Z" fill="#0b182e" stroke="url(#brass)"/>
+      <path d="M-5 -104L0 -116L5 -104L0 -94Z" fill="url(#brass)"/>
+      <path d="M0 -116V-94L5 -104Z" fill="#764932"/>
+      <circle cy="-104" r="3" fill="#1b3051" stroke="#ffe0a0"/>
+      <circle cy="-104" r="1.6" fill="url(#glass)"/>
+    </g>
+    <g id="point">
+      <path d="M0 -8Q1 -1 5 0Q1 1 0 8Q-1 1 -5 0Q-1 -1 0 -8" fill="url(#glass)"/>
+    </g>
+    <g id="quadrant">
+      <path d="M-65 -65L-26 -94L0 -68L26 -94L65 -65M-69 -69L-37 -37 M69 -69L37 -37" opacity=".25" stroke="#7ee0f3" stroke-width=".65"/>
+      <path d="M-71 -71A100.4 100.4 0 0 1 71 -71M-50 -53A73 73 0 0 1 50 -53" stroke="url(#brass)" stroke-width=".75"/>
+      <path d="M-9 -107A107.4 107.4 0 0 0 -68 -83M9 -107A107.4 107.4 0 0 1 68 -83" stroke="#6faccc" stroke-width=".75"/>
+      <path d="M-54 -54L0 -86L54 -54L86 0" stroke="#9b996f" opacity=".4" stroke-width=".65"/>
+      <path d="M-49 -94L-47 -90M-45 -96L-43 -92M49 -94L47 -90M45 -96L43 -92" stroke="#fbdaa1"/>
+      <circle transform="rotate(-45)" cy="-100" r="4.5" stroke="url(#brass)" fill="#0c1936"/>
+      <circle transform="rotate(-45)" cy="-100" r="2" fill="url(#glass)"/>
+      <use href="#meridian"/>
+    </g>
+  </defs>
+  <circle r="99" stroke="#080f21" stroke-width="12"/>
+  <circle r="104" stroke="url(#brass)" stroke-width="1.35"/>
+  <circle r="96" stroke="url(#brass)" stroke-width="4" stroke-dasharray=".8 3.38879"/>
+  <circle r="94" stroke="#f9dfa7" stroke-width="8" stroke-dasharray=".8 23.809" opacity=".75"/>
+  <circle r="87.5" stroke="url(#brass)" stroke-width=".85"/>
+  <circle r="83" stroke="#8fe4f6" stroke-width="1.2" stroke-dasharray="1 7.14869" opacity=".65"/>
+  <use href="#quadrant"/><use href="#quadrant" transform="rotate(90)"/>
+  <use href="#quadrant" transform="rotate(180)"/><use href="#quadrant" transform="rotate(270)"/>
+  <g fill="#e8c882">
+    <circle cx="-48" cy="-44" r="1.8"/><circle cx="66" cy="-15" r="1.4"/><circle cx="-35" cy="53" r="1.2"/>
+    <circle cx="34" cy="55" r="1.5"/><circle cx="-19" cy="-59" r="1"/><circle cx="-62" cy="-5" r="1"/>
+  </g>
+  <use href="#point" x="-58" y="-29"/><use href="#point" x="51" y="-44"/>
+  <use href="#point" x="49" y="43"/><use href="#point" x="-40" y="43"/>
+</svg>
