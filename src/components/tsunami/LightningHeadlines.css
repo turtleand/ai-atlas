@@ -1,77 +1,31 @@
 .lightning-headline {
   position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  inset: auto 0 0;
   display: flex;
-  align-items: center;
   justify-content: center;
   pointer-events: none;
-  z-index: 10;
-  font-size: clamp(1.1rem, 3.5vw, 2rem);
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  z-index: 3;
+  font: normal clamp(18px, 1.65vw, 28px)/1.26 Georgia, serif;
+  letter-spacing: 0.02em;
   text-align: center;
-  text-transform: uppercase;
-  text-shadow:
-    0 0 20px rgba(180, 200, 255, 0.8),
-    0 0 40px rgba(140, 170, 255, 0.5),
-    0 0 80px rgba(100, 140, 255, 0.3);
-  padding: 1rem;
+  text-shadow: 0 2px 4px #000, 0 0 20px #000;
+  background: linear-gradient(transparent, #02070ccc);
+  padding: 54px 12px 22px;
   user-select: none;
-  mix-blend-mode: screen;
+  transition: opacity 0.36s;
 }
 
-.lightning-headline--visible {
-  opacity: 0.9;
-  animation: lightning-flash-in 0.1s ease-out;
-}
-
-.lightning-headline--fading {
-  opacity: 0;
-  transition: opacity 0.4s ease-out;
-}
+.lightning-headline--fading { opacity: 0; }
 
 .lightning-headline-link {
   pointer-events: auto;
+  color: #ffda92;
   text-decoration: none;
-  cursor: pointer;
-  text-shadow:
-    0 0 20px rgba(212, 160, 58, 0.8),
-    0 0 40px rgba(212, 160, 58, 0.5),
-    0 0 80px rgba(212, 160, 58, 0.3);
 }
 
-.lightning-headline-link:hover {
-  text-decoration: underline;
-}
+.lightning-headline-link:hover,
+.lightning-headline-link:focus-visible { text-decoration: underline; }
 
-@keyframes lightning-flash-in {
-  0% {
-    opacity: 0;
-    transform: scale(1.05);
-  }
-  100% {
-    opacity: 0.9;
-    transform: scale(1);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .lightning-headline--visible {
-    animation: none;
-  }
-
-  .lightning-headline--fading {
-    transition-duration: 0.1s;
-  }
-}
-
-.storm-canvas-container[data-reduced-motion='true'] .lightning-headline--visible {
-  animation: none;
-}
-
-.storm-canvas-container[data-reduced-motion='true'] .lightning-headline--fading {
-  transition-duration: 0.1s;
+@media (max-width: 768px) {
+  .lightning-headline { font-size: 16px; padding: 32px 18px 16px; }
 }

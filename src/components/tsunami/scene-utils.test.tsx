@@ -118,6 +118,20 @@ describe('deterministic scene capture controls', () => {
 });
 
 describe('headlines during live and deterministic scene capture', () => {
+  it('keeps the article visible until the keyboard reader moves on', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+    const page = render(<LightningHeadlines />);
+    advance(1500 + 4 * 3000);
+    const link = page.getByRole('link');
+    act(() => link.focus());
+    advance(20000);
+    expect(document.activeElement).toBe(link);
+    expect(page.container.querySelector('.lightning-headline--visible')).not.toBeNull();
+    act(() => link.blur());
+    advance(1500);
+    expect(page.queryByRole('link')).toBeNull();
+  });
+
   it('schedules no random headline timers for a fresh query-only capture', () => {
     address('/tsunami?capture=1&time=4.25');
     const random = vi.spyOn(Math, 'random').mockReturnValue(0.5);

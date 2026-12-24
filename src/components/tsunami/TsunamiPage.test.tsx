@@ -3,7 +3,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { TsunamiPage } from './TsunamiPage';
+import type { StormSceneProps } from './StormScene';
 import {
+  calculateWavePercent,
   SKILL_DIMENSIONS,
   TIER_INFO,
 } from '../../data/tsunami-data';
@@ -16,8 +18,11 @@ vi.mock('./TsunamiNav', () => ({
 }));
 
 vi.mock('./StormScenePanel', () => ({
-  StormScenePanel: ({ score, tier }: { score: number; tier: number }) => (
-    <div data-testid="storm-scene" data-score={score} data-tier={tier} />
+  StormScenePanel: ({ score, tier, daysSinceStart, wavePercent, onDayChange, onPreview }: StormSceneProps) => (
+    <div data-testid="storm-scene" data-score={score} data-tier={tier} data-day={daysSinceStart} data-wave={wavePercent}>
+      <button onClick={() => onDayChange(0)}>Show calm</button>
+      <button onClick={() => onPreview(2)}>Show sloop</button>
+    </div>
   ),
 }));
 
@@ -41,6 +46,42 @@ describe('TsunamiPage ship profile preview', () => {
 
   afterEach(() => {
     cleanup();
+    history.replaceState(null, '', '/tsunami/');
+  });
+
+  it('opens a linked peak scene without saving and consumes the preset as the visitor explores', () => {
+    history.replaceState({ idx: 3 }, '', '/tsunami/?tier=5&day=534&keep=yes#place');
+    render(<TsunamiPage />);
+    const scene = screen.getByTestId('storm-scene');
+    expect(scene.dataset).toMatchObject({ day: '534', score: '99', tier: '5', wave: '95' });
+    expect(getSliderValues()).toEqual([99, 99, 99, 99, 99]);
+    fireEvent.click(screen.getByText('Show calm'));
+    expect(scene.dataset).toMatchObject({ day: '0', wave: '15', tier: '5' });
+    expect(location.search).toBe('?tier=5&keep=yes');
+    fireEvent.click(screen.getByText('Show sloop'));
+    expect(scene.dataset).toMatchObject({ day: '0', score: '50', tier: '2' });
+    expect(getSliderValues()).toEqual([50, 50, 50, 50, 50]);
+    expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
+    expect(location.search + location.hash).toBe('?keep=yes#place');
+    expect(history.state).toEqual({ idx: 3 });
+  });
+
+  it('ignores invalid scene parameters and loads the actual profile', () => {
+    history.replaceState(null, '', '/tsunami/?tier=6&day=535');
+    render(<TsunamiPage />);
+    expect(getSliderValues()).toEqual(SKILL_DIMENSIONS.map(dimension => dimension.defaultValue));
+    expect(screen.getByTestId('storm-scene').dataset.wave).toBe(String(calculateWavePercent()));
+    expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
+  });
+
+  it('keeps the edited reference profile after reloading a linked preview', () => {
+    history.replaceState(null, '', '/tsunami/?tier=4');
+    const page = render(<TsunamiPage />);
+    fireEvent.input(screen.getByLabelText('AI Integration'), { target: { value: '82' } });
+    page.unmount();
+    render(<TsunamiPage />);
+    expect(getSliderValues()).toEqual([82, 95, 95, 95, 95]);
+    expect(screen.getByText('Your Profile')).toBeTruthy();
   });
 
   it('previews every ship across the score and sliders, then toggles back', () => {

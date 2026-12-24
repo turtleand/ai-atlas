@@ -1,14 +1,50 @@
 import * as THREE from 'three';
 
-export type ShipPreparationRenderer = Pick<THREE.WebGLRenderer,
-  'compile' | 'domElement' | 'render' | 'getRenderTarget' | 'setRenderTarget' |
-  'getActiveCubeFace' | 'getActiveMipmapLevel' | 'getViewport' | 'setViewport' |
-  'getScissor' | 'setScissor' | 'getScissorTest' | 'setScissorTest'> & {
-    info: Pick<THREE.WebGLRenderer['info'], 'render' | 'autoReset'>;
-    shadowMap: Pick<THREE.WebGLRenderer['shadowMap'], 'needsUpdate'>;
-  };
+export type ShipPreparationRenderer = Pick<
+  THREE.WebGLRenderer,
+  | 'compile'
+  | 'domElement'
+  | 'render'
+  | 'getRenderTarget'
+  | 'setRenderTarget'
+  | 'getActiveCubeFace'
+  | 'getActiveMipmapLevel'
+  | 'getViewport'
+  | 'setViewport'
+  | 'getScissor'
+  | 'setScissor'
+  | 'getScissorTest'
+  | 'setScissorTest'
+> & {
+  info: Pick<THREE.WebGLRenderer['info'], 'render' | 'autoReset'>;
+  shadowMap: Pick<THREE.WebGLRenderer['shadowMap'], 'needsUpdate' | 'autoUpdate'>;
+};
 
-/** Submit the display variants and uploads without touching a canvas pixel. */
+// Scene color is linear HDR until the final lens pass. Use the same shader
+// variant for preparation without ever drawing into the default framebuffer.
+function preparationTarget() {
+  return new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType });
+}
+
+export function compileShipModel(
+  renderer: ShipPreparationRenderer,
+  root: THREE.Group,
+  camera: THREE.Camera,
+  scene: THREE.Scene,
+) {
+  const target = renderer.getRenderTarget();
+  const face = renderer.getActiveCubeFace();
+  const level = renderer.getActiveMipmapLevel();
+  const scratch = preparationTarget();
+  try {
+    renderer.setRenderTarget(scratch);
+    renderer.compile(root, camera, scene);
+  } finally {
+    renderer.setRenderTarget(target, face, level);
+    scratch.dispose();
+  }
+}
+
 export function warmShipModel(
   renderer: ShipPreparationRenderer,
   scene: THREE.Scene,
@@ -27,28 +63,24 @@ export function warmShipModel(
   const previousParent = root.parent;
   const previousIndex = previousParent?.children.indexOf(root) ?? -1;
   const culling: Array<[THREE.Object3D, boolean]> = [];
-  const shadows: THREE.LightShadow[] = [];
-  scene.traverse(object => {
-    if (object instanceof THREE.DirectionalLight || object instanceof THREE.PointLight || object instanceof THREE.SpotLight) {
-      if (object.castShadow) shadows.push(object.shadow);
-    }
-  });
+  const scratch = preparationTarget();
+  const { autoUpdate, needsUpdate } = renderer.shadowMap;
   const { calls, triangles, points, lines } = renderer.info.render;
   const autoReset = renderer.info.autoReset;
   try {
     if (activeRoot) activeRoot.visible = false;
-    root.traverse(object => {
+    root.traverse((object) => {
       culling.push([object, object.frustumCulled]);
       object.frustumCulled = false;
     });
     parent.add(root);
-    // A normal render target uses different tone-mapping/color-space programs.
-    // A zero-area display scissor retains the real variants and discards pixels.
-    renderer.setScissor(0, 0, 0, 0);
-    renderer.setScissorTest(true);
-    renderer.setRenderTarget(null);
-    renderer.shadowMap.needsUpdate = true;
-    shadows.forEach(shadow => { shadow.needsUpdate = true; });
+    // Do not replace the selected vessel's shadows. Its next reflection
+    // samples the last completed shadow map before the main color pass.
+    renderer.shadowMap.autoUpdate = false;
+    renderer.shadowMap.needsUpdate = false;
+    scratch.scissor.set(0, 0, 0, 0);
+    scratch.scissorTest = true;
+    renderer.setRenderTarget(scratch);
     renderer.info.autoReset = false;
     Object.assign(renderer.info.render, { calls: 0, triangles: 0, points: 0, lines: 0 });
     renderer.render(scene, camera);
@@ -60,12 +92,12 @@ export function warmShipModel(
       previousParent.children.splice(previousParent.children.indexOf(root), 1);
       previousParent.children.splice(previousIndex, 0, root);
     }
-    culling.forEach(([object, culled]) => { object.frustumCulled = culled; });
+    culling.forEach(([object, culled]) => {
+      object.frustumCulled = culled;
+    });
     if (activeRoot && activeVisible !== undefined) activeRoot.visible = activeVisible;
-    // Warm shadow maps contain a different ship. Force the selected ship's next
-    // ordinary render to refresh them, including lights with autoUpdate disabled.
-    renderer.shadowMap.needsUpdate = true;
-    shadows.forEach(shadow => { shadow.needsUpdate = true; });
+    renderer.shadowMap.autoUpdate = autoUpdate;
+    renderer.shadowMap.needsUpdate = needsUpdate;
     renderer.info.autoReset = autoReset;
     Object.assign(renderer.info.render, { calls, triangles, points, lines });
     // Keep Three's internal frame ID monotonic: geometry uploads are keyed by it.
@@ -73,5 +105,6 @@ export function warmShipModel(
     renderer.setScissor(scissor);
     renderer.setScissorTest(scissorTest);
     renderer.setRenderTarget(target, cubeFace, mipLevel);
+    scratch.dispose();
   }
 }

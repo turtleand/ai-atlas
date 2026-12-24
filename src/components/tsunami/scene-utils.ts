@@ -1,5 +1,15 @@
 import { useEffect, useState } from 'react';
 
+// A link can start at a particular scene. Once the visitor leaves that
+// preview, reloading should respect their saved profile and normal controls.
+export function clearSceneParameter(key: 'tier' | 'day' | 'cinema' | 'still') {
+  if (!location.search) return;
+  const url = new URL(location.href);
+  if (!url.searchParams.has(key)) return;
+  url.searchParams.delete(key);
+  history.replaceState(history.state, '', url);
+}
+
 export function createSeededRandom(seed: number) {
   let state = seed >>> 0;
 

@@ -18,9 +18,13 @@ const INTERVAL_MAX = 6000;
 function LiveLightningHeadlines() {
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const [fading, setFading] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  const reading = focused || hovered;
   const nextIndexRef = useRef(0);
 
   useEffect(() => {
+    if (reading) return;
     let scheduleTimeout: ReturnType<typeof setTimeout>;
     let fadeTimeout: ReturnType<typeof setTimeout>;
     let hideTimeout: ReturnType<typeof setTimeout>;
@@ -55,7 +59,7 @@ function LiveLightningHeadlines() {
       clearTimeout(fadeTimeout);
       clearTimeout(hideTimeout);
     };
-  }, []);
+  }, [reading]);
 
   if (activeIndex === null) return null;
 
@@ -66,7 +70,10 @@ function LiveLightningHeadlines() {
       target="_blank"
       rel="noopener noreferrer"
       className="lightning-headline-link"
-      style={{ color: headline.color }}
+      onFocus={() => setFocused(true)}
+      onBlur={() => setFocused(false)}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
     >
       {headline.text}
     </a>
@@ -76,7 +83,7 @@ function LiveLightningHeadlines() {
 
   return (
     <div
-      className={`lightning-headline ${fading ? 'lightning-headline--fading' : 'lightning-headline--visible'}`}
+      className={`lightning-headline ${fading && !reading ? 'lightning-headline--fading' : 'lightning-headline--visible'}`}
       style={{ color: headline.color }}
     >
       {content}

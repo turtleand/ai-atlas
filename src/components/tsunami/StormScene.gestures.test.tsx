@@ -1,15 +1,15 @@
 // @vitest-environment jsdom
 
-import { Children, isValidElement, Suspense } from 'react';
+import { Children, isValidElement } from 'react';
 import type { CSSProperties, ReactElement, ReactNode, Ref } from 'react';
-import { cleanup, fireEvent, render } from '@testing-library/react';
+import { cleanup, fireEvent, render, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { useFrame, useThree } from '@react-three/fiber';
+import { useFrame } from '@react-three/fiber';
 import type { RootState } from '@react-three/fiber';
 import { OrbitControls as OrbitMarker } from '@react-three/drei';
 import { OrbitControls } from 'three-stdlib';
 import { PerspectiveCamera, Scene, TOUCH } from 'three';
-import type { WebGLRenderer } from 'three';
+import { useDisplayPass } from './Ocean3D';
 import { StormScene } from './StormScene';
 
 const canvasState = vi.hoisted(() => ({
@@ -45,7 +45,9 @@ vi.mock('./scene-utils', async (importOriginal) => ({
 }));
 
 beforeEach(() => {
-  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({} as ReturnType<HTMLCanvasElement['getContext']>);
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+    getExtension: () => ({}), getParameter: () => 4096,
+  } as unknown as ReturnType<HTMLCanvasElement['getContext']>);
   scenePreferences.reducedMotion = false;
   pageVisibility = 'visible';
   Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => pageVisibility });
@@ -76,9 +78,11 @@ describe('scene visibility and resume contract', () => {
       }>).props;
     };
     expect(orbitProps().autoRotate).toBe(true);
+    expect(canvasState.frameloop).toBe('always');
 
     scenePreferences.reducedMotion = true;
     rerender(<StormScene {...sceneProps} />);
+    expect(canvasState.frameloop).toBe('demand');
     expect(orbitProps()).toMatchObject({
       autoRotate: false, enableRotate: true, enableZoom: true, enablePan: false,
     });
@@ -149,7 +153,10 @@ describe('scene visibility and resume contract', () => {
   });
 });
 
-const sceneProps = { score: 50, tier: 2, wavePercent: 80, daysSinceStart: 120, ready: true, onReady: vi.fn(), onFailure: vi.fn() };
+const sceneProps = {
+  score: 50, tier: 2, wavePercent: 80, daysSinceStart: 120, ready: true,
+  previewTier: null, onPreview: vi.fn(), onDayChange: vi.fn(), onReady: vi.fn(), onFailure: vi.fn(),
+};
 
 function renderTouchScene() {
   Object.defineProperty(navigator, 'maxTouchPoints', { configurable: true, value: 2 });
@@ -157,6 +164,49 @@ function renderTouchScene() {
   const viewport = result.container.querySelector<HTMLElement>('.storm-interaction-viewport')!;
   return { ...result, viewport };
 }
+
+describe('scene controls', () => {
+  it('keeps the current clock on pause and gives each held pose a new clock', () => {
+    const page = renderTouchScene();
+    const clock = () => {
+      const node = Children.toArray(canvasState.children as ReactNode).find(child =>
+        isValidElement<{ timeUniform?: unknown }>(child) && child.props.timeUniform);
+      return (node as ReactElement<{ timeUniform: { value: number } }>).props.timeUniform;
+    };
+    const first = clock();
+    first.value = 38;
+    fireEvent.click(page.getByRole('button', { name: 'Pause motion' }));
+    expect(canvasState.frameloop).toBe('demand');
+    expect(clock()).toBe(first);
+    fireEvent.click(page.getByRole('button', { name: 'Camera and timeline' }));
+    fireEvent.click(page.getByRole('button', { name: 'Strike' }));
+    const strike = clock();
+    expect(strike).not.toBe(first);
+    expect(strike.value).toBe(1.94);
+    expect(sceneProps.onDayChange).toHaveBeenLastCalledWith(534);
+    fireEvent.click(page.getByRole('button', { name: 'Play motion' }));
+    expect(clock()).toBe(strike);
+    expect(canvasState.frameloop).toBe('always');
+    fireEvent.click(page.getByRole('button', { name: 'Reset' }));
+    expect(clock()).not.toBe(strike);
+    expect(clock().value).toBe(4.25);
+  });
+
+  it('offers the saved ship and every reference from the expanded scene and returns focus on Escape', () => {
+    const page = renderTouchScene();
+    const canvas = page.getByRole('group', { name: /3D vessel/ });
+    fireEvent.click(page.getByRole('button', { name: 'Expand scene' }));
+    const menu = page.getByLabelText('Vessel');
+    for (const value of [1, 2, 3, 4, 5, null]) {
+      fireEvent.change(menu, { target: { value: String(value ?? '') } });
+      expect(sceneProps.onPreview).toHaveBeenLastCalledWith(value);
+    }
+    fireEvent.keyDown(menu, { key: 'Escape' });
+    expect(page.queryByLabelText('Vessel')).toBeNull();
+    expect(document.activeElement).toBe(canvas);
+    expect(page.container.querySelector('.storm-cinema')).toBeNull();
+  });
+});
 
 describe('scene startup', () => {
   it.each(['unavailable', 'denied'])('reports a %s WebGL context before renderer configuration', cause => {
@@ -174,6 +224,7 @@ describe('scene startup', () => {
     const onFailure = vi.fn();
     const { container, unmount } = render(<StormScene {...sceneProps} onFailure={onFailure} />);
     const canvas = container.querySelector('canvas')!;
+    expect(onFailure).not.toHaveBeenCalled();
     fireEvent(canvas, new Event('webglcontextlost'));
     expect(onFailure).toHaveBeenCalledTimes(1);
     unmount();
@@ -181,23 +232,38 @@ describe('scene startup', () => {
     expect(onFailure).toHaveBeenCalledTimes(1);
   });
 
-  it('signals readiness once, after a display render with the ship subtree committed', () => {
+  it('rejects a context without signed color targets, but accepts half-float-only devices', () => {
+    const onFailure = vi.fn();
+    const extensions = vi.fn<(name: string) => object | null>(() => null);
+    vi.mocked(HTMLCanvasElement.prototype.getContext).mockReturnValue({
+      getExtension: extensions, getParameter: () => 4096,
+    } as unknown as ReturnType<HTMLCanvasElement['getContext']>);
+    const first = render(<StormScene {...sceneProps} ready={false} onFailure={onFailure} />);
+    expect(onFailure).toHaveBeenCalledTimes(1);
+    first.unmount();
+    extensions.mockImplementation(name => name === 'EXT_color_buffer_half_float' ? {} : null);
+    render(<StormScene {...sceneProps} ready={false} onFailure={onFailure} />);
+    expect(onFailure).toHaveBeenCalledTimes(1);
+  });
+
+  it('signals readiness once, after a visible lens pass, never after an intermediate pass', () => {
     const onReady = vi.fn();
+    const onFailure = vi.fn();
     const page = render(<StormScene {...sceneProps} ready={false} onReady={onReady} />);
-    const boundary = Children.toArray(canvasState.children as ReactNode).find(child =>
-      isValidElement(child) && child.type === Suspense) as ReactElement<{ children: ReactNode }>;
-    const marker = Children.toArray(boundary.props.children).find(child =>
-      isValidElement<{ onReady?: () => void }>(child) && child.props.onReady === onReady) as ReactElement;
-    const scene = new Scene();
-    const previous = vi.fn();
-    scene.onAfterRender = previous;
-    vi.mocked(useThree).mockReturnValue(scene);
-    const firstFrame = render(marker);
     const getRenderTarget = vi.fn().mockReturnValue({});
     const getScissorTest = vi.fn().mockReturnValue(false);
     const isContextLost = vi.fn().mockReturnValue(false);
-    const renderer = { getRenderTarget, getScissorTest, getContext: () => ({ isContextLost }) } as unknown as WebGLRenderer;
-    const draw = () => (scene.onAfterRender as (gl: WebGLRenderer) => void)(renderer);
+    const gl = { getRenderTarget, getScissorTest, getContext: () => ({ isContextLost }) };
+    const state = { gl, camera: new PerspectiveCamera(), scene: new Scene() } as unknown as RootState;
+    const renderPass = vi.fn();
+    const sea: { current: null | { render: typeof renderPass } } = { current: null };
+    renderHook(() => useDisplayPass(sea, onReady, onFailure));
+    const [frame, priority] = vi.mocked(useFrame).mock.calls[0];
+    expect(priority).toBe(1);
+    const draw = () => frame(state, 1 / 60);
+    draw();
+    expect(renderPass).not.toHaveBeenCalled();
+    sea.current = { render: renderPass };
     draw();
     getRenderTarget.mockReturnValue(null);
     getScissorTest.mockReturnValue(true);
@@ -210,12 +276,17 @@ describe('scene startup', () => {
     isContextLost.mockReturnValue(false);
     draw();
     draw();
+    expect(renderPass).toHaveBeenCalledTimes(5);
     expect(onReady).toHaveBeenCalledTimes(1);
-    expect(scene.onAfterRender).toBe(previous);
-    expect(previous).toHaveBeenCalledTimes(5);
-    firstFrame.unmount();
+    expect(onFailure).not.toHaveBeenCalled();
     page.rerender(<StormScene {...sceneProps} ready onReady={onReady} />);
     expect(page.getByRole('link')).toBeTruthy();
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    renderPass.mockImplementationOnce(() => { throw new Error('Display pass failed'); });
+    draw();
+    draw();
+    expect(onFailure).toHaveBeenCalledTimes(1);
+    expect(renderPass).toHaveBeenCalledTimes(6);
   });
 });
 
@@ -266,7 +337,7 @@ describe('scene touch interaction contract', () => {
       minPolarAngle: number; maxPolarAngle: number;
     } }).props;
     expect(props.touches).toEqual({ ONE: undefined, TWO: TOUCH.DOLLY_ROTATE });
-    expect(props.enableDamping).toBe(true);
+    expect(props.enableDamping).toBe(!reducedMotion);
     expect(props.dampingFactor).toBe(0.05);
     expect(props.autoRotate).toBe(!reducedMotion);
     expect(props.autoRotateSpeed).toBe(0.3);
