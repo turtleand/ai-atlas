@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -16,6 +17,7 @@ import { AtlasNavigation } from "./atlas/AtlasNavigation";
 import { AtlasTsunamiLink } from "./atlas/AtlasTsunamiLink";
 import { AtlasDiscovery, type ToolPreview } from "./atlas/AtlasDiscovery";
 import { AtlasGlyph, AtlasLandmark } from "./atlas/AtlasLandmark";
+import { placeToolNote } from "./atlas/shore-signposts";
 import { toolNote } from "./atlas/tool-notes";
 import "../styles/atlas-guided.css";
 import { useAtlasView, useJourney, useMotionPolicy } from "./atlas/useAtlas";
@@ -37,6 +39,7 @@ export function ArchipelagoMap({ categories }: { categories: Category[] }) {
     [categories],
   );
   const [preview, setPreview] = useState<ToolPreview>(null);
+  const toolPreview = useRef<HTMLDivElement>(null);
   const defaultIsland =
     scene.islands.find((island) => island.id === "images") ?? scene.islands[0];
   const [selected, setSelected] = useState<string | null>(
@@ -85,6 +88,10 @@ export function ArchipelagoMap({ categories }: { categories: Category[] }) {
     handlers,
     reveal,
   } = useAtlasView(scene, reduced || paused);
+  useLayoutEffect(() => {
+    if (preview && toolPreview.current)
+      placeToolNote(preview.anchor, toolPreview.current);
+  }, [preview, view]);
   const journey = useJourney(scene, paused, reduced);
   const driver = useMemo(
     () => ({ ref: journey.ref, subscribe: journey.subscribe }),
@@ -609,7 +616,7 @@ export function ArchipelagoMap({ categories }: { categories: Category[] }) {
           id="atlas-tool-preview"
           role="tooltip"
           className="atlas-tool-preview"
-          style={{ left: preview.x, top: preview.y }}
+          ref={toolPreview}
         >
           <strong>{preview.tool.name}</strong>
           <p>{toolNote(preview.tool)}</p>

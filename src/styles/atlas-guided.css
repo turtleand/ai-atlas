@@ -123,6 +123,11 @@
   margin-top: 4px;
   color: var(--atlas-muted);
 }
+@media (min-width: 761px) and (max-height: 699px) {
+  .atlas-tool-preview {
+    width: 176px;
+  }
+}
 
 .atlas-sea-caption {
   position: absolute;

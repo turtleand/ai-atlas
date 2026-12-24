@@ -11,7 +11,7 @@ import { shoreConnection, shoreSignpostLayout } from "./shore-signposts";
 
 import { AtlasGlyph } from "./AtlasLandmark";
 
-export type ToolPreview = { tool: Tool; x: number; y: number } | null;
+export type ToolPreview = { tool: Tool; anchor: HTMLElement } | null;
 type Rect = { x: number; y: number; w: number; h: number };
 const intersects = (a: Rect, b: Rect) =>
   Math.abs(a.x - b.x) < (a.w + b.w) / 2 + 3 &&
@@ -184,22 +184,6 @@ export function AtlasDiscovery({
         continue;
       Object.assign(sign, { x, y }, shoreConnection(next, coast));
     }
-  const peek = (tool: Tool, element: HTMLElement) => {
-    const r = element.getBoundingClientRect();
-    onPreview({
-      tool,
-      x: Math.max(
-        12,
-        Math.min(window.innerWidth - 292, r.x + r.width / 2 - 140),
-      ),
-      y: Math.max(
-        8,
-        r.bottom + 130 > window.innerHeight
-          ? Math.min(window.innerHeight, r.top) - 120
-          : r.bottom + 8,
-      ),
-    });
-  };
   const buttonProps = (
     tool: Tool | null,
     id: string,
@@ -211,7 +195,7 @@ export function AtlasDiscovery({
       tool && preview?.tool === tool ? "atlas-tool-preview" : undefined,
     onPointerEnter: (event) => {
       if (tool && event.pointerType !== "touch")
-        peek(tool, event.currentTarget);
+        onPreview({ tool, anchor: event.currentTarget });
     },
     onPointerLeave: (event) => {
       if (
@@ -221,12 +205,14 @@ export function AtlasDiscovery({
         onPreview(null);
     },
     onFocus: (event) => {
-      if (reveal && event.currentTarget.matches(":focus-visible"))
+      const keyboard = event.currentTarget.matches(":focus-visible");
+      if (reveal && keyboard)
         onReveal({
           x: view.center.x + (point.x - width / 2) / zoom,
           y: view.center.y + (point.y - height / 2) / zoom / (depth ? 0.72 : 1),
         });
-      if (tool) peek(tool, event.currentTarget);
+      if (tool && (keyboard || !window.matchMedia("(hover: none)").matches))
+        onPreview({ tool, anchor: event.currentTarget });
     },
     onBlur: () => onPreview(null),
     onKeyDown: (event) => {

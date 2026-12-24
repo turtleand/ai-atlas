@@ -392,6 +392,49 @@ describe("Shore Signposts", () => {
     expect(document.activeElement).toBe(tool);
   });
 
+  it("keeps both assistant rows and nearby coding tools clear of the note", () => {
+    const { container } = mountCatalog();
+    const map = container.querySelector<HTMLElement>(".atlas-discovery")!;
+    const agents = map.querySelector('[data-island="agents"]')!;
+    const code = map.querySelector('[data-island="code"]')!;
+    const dots = within(map).getByRole("button", { name: "ChatGPT Dots" });
+    const skydive = within(map).getByRole("button", { name: "ChatGPT Skydive" });
+    const bounds = new Map<Element, DOMRect>([
+      [map, new DOMRect(0, 100, 820, 550)],
+      [agents, new DOMRect(318, 522, 147, 74)],
+      [code, new DOMRect(494, 465, 125, 74)],
+      [dots, new DOMRect(320, 547, 144, 24)],
+      [skydive, new DOMRect(320, 571, 144, 24)],
+    ]);
+    const measure = vi
+      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+      .mockImplementation(function (this: HTMLElement) {
+        return this.role === "tooltip"
+          ? new DOMRect(0, 0, 280, 86)
+          : bounds.get(this) ?? new DOMRect();
+      });
+    try {
+      for (const tool of [dots, skydive]) {
+        act(() => tool.focus());
+        const note = screen.getByRole("tooltip");
+        expect(note.textContent).toContain(tool.getAttribute("aria-label"));
+        const x = parseFloat(note.style.left);
+        const y = parseFloat(note.style.top);
+        expect(x).toBeGreaterThanOrEqual(0);
+        expect(y).toBeGreaterThanOrEqual(100);
+        expect(y + 86).toBeLessThanOrEqual(650);
+        for (const sign of [agents, code]) {
+          const r = bounds.get(sign)!;
+          expect(
+            x + 280 <= r.left || x >= r.right || y + 86 <= r.top || y >= r.bottom,
+          ).toBe(true);
+        }
+      }
+    } finally {
+      measure.mockRestore();
+    }
+  });
+
   it("shows one named tool per island on phones", () => {
     const { container } = mountCatalog();
     act(() => resize!(390, 330));

@@ -263,3 +263,69 @@ export function shoreSignpostLayout(
     signs.filter((sign) => sign.island === island),
   );
 }
+
+// Measure when a note opens or the camera moves. Try gaps around the plaques so
+// the next tool stays readable even when a sign or a note wraps onto two lines.
+export function placeToolNote(button: HTMLElement, card: HTMLElement) {
+  const plaque = button.closest(".atlas-signpost");
+  const map = plaque?.parentElement;
+  if (!plaque || !map || !button.isConnected) {
+    card.hidden = true;
+    return;
+  }
+  const frame = map.getBoundingClientRect();
+  const anchor = plaque.getBoundingClientRect();
+  const offscreen =
+    anchor.right < frame.left ||
+    anchor.left > frame.right ||
+    anchor.bottom < frame.top ||
+    anchor.top > frame.bottom;
+  if (card.hidden !== offscreen) card.hidden = offscreen;
+  if (offscreen) return;
+  const signs = Array.from(map.querySelectorAll(".atlas-signpost"), (sign) =>
+    sign.getBoundingClientRect(),
+  );
+  const { width: w, height: h } = card.getBoundingClientRect();
+  if (!w || !h) return;
+  const cx = anchor.left + (anchor.width - w) / 2;
+  const cy = anchor.top + (anchor.height - h) / 2;
+  const xs = [cx, frame.left + 6, frame.right - w - 6];
+  const ys = [cy, frame.top + 6, frame.bottom - h - 6];
+  for (const s of signs) {
+    xs.push(s.left - w - 8, s.right + 8);
+    ys.push(s.bottom + 8, s.top - h - 8);
+  }
+
+  let best = Infinity;
+  let left = Math.max(8, Math.min(window.innerWidth - w - 8, cx));
+  let top =
+    anchor.bottom + h + 16 <= window.innerHeight
+      ? Math.max(8, anchor.bottom + 8)
+      : Math.min(window.innerHeight - h - 8, anchor.top - h - 8);
+  for (const x of xs) {
+    if (x < frame.left + 4 || x + w > frame.right - 4) continue;
+    for (const y of ys) {
+      if (y < 6 || y + h > window.innerHeight - 6) continue;
+      const overflow = Math.max(0, frame.top - y, y + h - frame.bottom);
+      // Prefer space beside a sign over covering its landmark or the footer.
+      const cost =
+        ((x - cx) / w) ** 2 + ((y - cy) / h) ** 2 + 4 * (overflow / h) ** 2;
+      if (cost >= best) continue;
+      if (
+        signs.some(
+          (s) =>
+            x < s.right + 4 &&
+            x + w > s.left - 4 &&
+            y < s.bottom + 4 &&
+            y + h > s.top - 4,
+        )
+      )
+        continue;
+      best = cost;
+      left = x;
+      top = y;
+    }
+  }
+  card.style.left = left + "px";
+  card.style.top = top + "px";
+}
