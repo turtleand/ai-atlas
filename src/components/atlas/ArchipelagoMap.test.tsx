@@ -11,6 +11,8 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter } from "react-router-dom";
 import { ArchipelagoMap } from "../ArchipelagoMap";
+import { revealIsland } from "./atlas-camera";
+import { createAtlasCatalog } from "./atlas-catalog";
 import { createScene } from "./atlas-model";
 import { parseToolsYaml } from "../../utils/parseTools";
 import catalog from "../../data/ai-tools.yaml?raw";
@@ -401,54 +403,54 @@ describe("Shore Signposts", () => {
     expect(within(map).getByRole("button", { name: "ChatGPT Image" })).toBeTruthy();
   });
 
-  it("keeps discovery independent of framing and only loads close art on demand", () => {
+  it("opens Skydive from the phone island without moving the camera", () => {
     history.replaceState(null, "", "/?capture=1&reducedMotion=1");
     const { container } = mountCatalog();
     act(() => resize!(390, 386));
     const map = container.querySelector<HTMLElement>(".atlas-discovery")!;
     const sign = map.querySelector<HTMLElement>('[data-island="code"]')!;
-    const camera = () =>
-      JSON.parse(document.documentElement.dataset.atlasView!);
-    const original = camera();
-    expect(sign.textContent).toContain("+3");
+    const original = document.documentElement.dataset.atlasView;
+    expect(sign.textContent).toContain("+4");
     expect(within(map).getByRole("button", { name: "Images, 1 tool" })).toBeTruthy();
     expect(screen.queryByRole("switch", { name: "Map motion" })).toBeNull();
-    expect(container.querySelectorAll(".atlas-terrain image")).toHaveLength(6);
+    expect(screen.queryByRole("group", { name: "Map scale" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^(Map|Focus|Detail)$/ })).toBeNull();
     fireEvent.click(
-      within(sign).getByRole("button", { name: /Agents and Code/ }),
+      within(sign).getByRole("button", { name: "Agents and Code, 5 tools" }),
     );
-    expect(camera()).toEqual(original);
-    const controls = within(screen.getByRole("group", { name: "Map scale" }));
-    fireEvent.click(controls.getByRole("button", { name: "Focus" }));
-    const focus = camera();
-    expect(focus.zoom).toBeGreaterThan(original.zoom);
-    fireEvent.click(controls.getByRole("button", { name: "Detail" }));
-    expect(camera().zoom).toBeGreaterThan(focus.zoom);
-    expect(container.querySelectorAll(".atlas-terrain image")).toHaveLength(7);
-    const half = parseFloat(sign.style.width) / 2;
-    expect(parseFloat(sign.style.left)).toBeGreaterThan(half);
-    expect(parseFloat(sign.style.left)).toBeLessThan(390 - half);
-    expect(parseFloat(sign.style.top)).toBeLessThan(386 - 26);
-    expect(screen.queryByRole("dialog")).toBeNull();
-    fireEvent.click(controls.getByRole("button", { name: "Map" }));
-    expect(camera()).toEqual(original);
-    expect(
-      selectedPanel().getByRole("heading", { name: "Agents and Code" }),
-    ).toBeTruthy();
-    expect(container.querySelectorAll(".atlas-terrain image")).toHaveLength(6);
+    expect(document.documentElement.dataset.atlasView).toEqual(original);
+    expect(selectedPanel().getAllByRole("button")).toHaveLength(5);
+    fireEvent.click(
+      selectedPanel().getByRole("button", { name: /^OpenAI Skydive/ }),
+    );
+    const dialog = screen.getByRole("dialog", { name: "OpenAI Skydive" });
+    expect(dialog.textContent).toContain("I use Skydive as an agent to control my computer.");
+    expect(within(dialog).getByRole("link", { name: /Visit Tool/ }).getAttribute("href")).toBe(
+      "https://openai.com/index/meet-skydive/",
+    );
   });
 
-  it("skips close art for a wide high-density overview and unrelated coasts in flight", () => {
+  it("only loads close art on visible coasts when zooming manually", () => {
     vi.stubGlobal("devicePixelRatio", 2);
     const { container } = mountCatalog();
     act(() => resize!(1580, 839));
     const closeArt = () =>
       container.querySelectorAll('.atlas-terrain image[href*="-detail"]');
+    expect(container.querySelectorAll(".atlas-terrain image")).toHaveLength(6);
     expect(closeArt()).toHaveLength(0);
-    fireEvent.click(screen.getByRole("button", { name: "Detail" }));
+    const { scene } = createAtlasCatalog(parseToolsYaml(catalog));
+    const images = scene.islands.find((island) => island.id === "images")!;
+    const view = JSON.parse(document.documentElement.dataset.atlasView!);
+    // Choose the wheel anchor that puts Images at the center at maximum zoom.
+    const offset = 1 / view.zoom - 1 / 2.4;
+    fireEvent.wheel(container.querySelector(".atlas-viewport")!, {
+      clientX: view.width / 2 + (images.center.x - view.center.x) / offset,
+      clientY: view.height / 2 + (images.center.y - view.center.y) / offset,
+      deltaY: -3000,
+    });
     expect(closeArt()).toHaveLength(1);
     expect(closeArt()[0].getAttribute("href")).toContain("images-detail");
-    fireEvent.click(screen.getByRole("button", { name: "Map" }));
+    fireEvent.click(screen.getByRole("link", { name: "AI Atlas overview" }));
     expect(closeArt()).toHaveLength(0);
   });
 
@@ -466,24 +468,22 @@ describe("Shore Signposts", () => {
     expect(screen.getByRole("dialog", { name: "ChatGPT Image" })).toBeTruthy();
   });
 
-  it("settles the latest scale immediately when motion is paused during travel", () => {
-    mountCatalog();
-    const controls = within(screen.getByRole("group", { name: "Map scale" }));
-    const camera = () =>
-      JSON.parse(document.documentElement.dataset.atlasView!);
-    const original = camera();
-    fireEvent.click(controls.getByRole("button", { name: "Focus" }));
-    fireEvent.click(controls.getByRole("button", { name: "Detail" }));
-    fireEvent.click(controls.getByRole("switch", { name: "Map motion" }));
-    const detail = camera();
-    expect(detail.zoom).toBeGreaterThan(original.zoom);
-    expect(
-      controls.getByRole("button", { name: "Detail", pressed: true }),
-    ).toBeTruthy();
-    flushFrame();
-    expect(camera()).toEqual(detail);
-    fireEvent.click(controls.getByRole("button", { name: "Map" }));
-    expect(camera()).toEqual(original);
+  it("pauses and resumes motion beside Tools without leaving the directory", () => {
+    const { container } = mountCatalog();
+    const atlas = container.querySelector<HTMLElement>(".living-atlas")!;
+    const header = within(container.querySelector("header")!);
+    const motion = header.getByRole("switch", { name: "Map motion" });
+    expect(motion.getAttribute("aria-checked")).toBe("true");
+    expect(motion.title).toBe("Pause map motion");
+    fireEvent.click(motion);
+    expect(motion.getAttribute("aria-checked")).toBe("false");
+    expect(motion.title).toBe("Resume map motion");
+    expect(atlas.dataset.motion).toBe("paused");
+    fireEvent.click(header.getByRole("button", { name: "Tools" }));
+    fireEvent.click(motion);
+    expect(motion.getAttribute("aria-checked")).toBe("true");
+    expect(atlas.dataset.motion).toBe("running");
+    expect(toolsButton().getAttribute("aria-expanded")).toBe("true");
   });
 
   it("opens the Active directory and shows the merged categories", () => {
@@ -496,6 +496,7 @@ describe("Shore Signposts", () => {
     const agentsAndCode = directory.getByRole("region", { name: "Agents and Code tools" });
     expect(within(agentsAndCode).getByRole("button", { name: /^Claude Code/ })).toBeTruthy();
     expect(within(agentsAndCode).getByRole("button", { name: /^ChatGPT Docs/ })).toBeTruthy();
+    expect(within(agentsAndCode).getByRole("button", { name: /^OpenAI Skydive/ })).toBeTruthy();
     const researchAndEducation = directory.getByRole("region", { name: "Research and Education tools" });
     expect(within(researchAndEducation).getByRole("button", { name: /^NotebookLM/ })).toBeTruthy();
     expect(directory.queryByRole("region", { name: "Voice tools" })).toBeNull();
@@ -575,6 +576,29 @@ describe("Shore Signposts", () => {
     expect(selectedPanel().getByRole("button", { name: /^Claude Code/ })).toBeTruthy();
     expect(selectedPanel().queryByRole("button", { name: /^Cursor/ })).toBeNull();
   });
+});
+
+it("finishes an in-progress keyboard pan when motion is paused", () => {
+  const { scene } = createAtlasCatalog(parseToolsYaml(catalog));
+  let camera: ReturnType<typeof useAtlasView>;
+  function Harness({ paused }: { paused: boolean }) {
+    camera = useAtlasView(scene, paused);
+    return <div ref={camera.ref} />;
+  }
+  const { container, rerender } = render(<Harness paused={false} />);
+  fireEvent.wheel(container.firstElementChild!, {
+    clientX: 500,
+    clientY: 325,
+    deltaY: -1800,
+  });
+  const before = camera!.view;
+  const island = scene.islands[0];
+  act(() => camera!.focus(island.id));
+  expect(frames.size).toBe(1);
+  rerender(<Harness paused />);
+  expect(frames.size).toBe(0);
+  expect(camera!.view.zoom).toBe(before.zoom);
+  expect(camera!.view.center).toEqual(revealIsland(before, island, false));
 });
 
 it("interrupts camera travel and preserves manual center and scale through resize", () => {

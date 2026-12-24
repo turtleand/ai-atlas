@@ -26,6 +26,7 @@ Each entry links to the tool's website. The [structured catalog](https://atlas.t
 - [Claude Code](https://claude.ai/) (AI coding assistant in terminal)
 - [ChatGPT Dots](https://chatgpt.com/get-dot/) (An always-on agent in ChatGPT.)
 - [ChatGPT Docs](https://openai.com/business/plugins/documents/) (Create and edit documents with ChatGPT.)
+- [OpenAI Skydive](https://openai.com/index/meet-skydive/) (Use voice or text in ChatGPT to click, type, and navigate desktop apps.)
 
 #### Images
 - [ChatGPT Image](https://chat.openai.com/) (OpenAI's image generation in ChatGPT)

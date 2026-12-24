@@ -345,34 +345,6 @@
 .atlas-terrain:has(.is-sharp) > :not(.is-sharp) {
   visibility: hidden;
 }
-.atlas-framing {
-  display: flex;
-  border: 1px solid var(--atlas-line);
-  border-radius: 6px;
-  margin: 18px 0 0;
-  background: #07132d;
-}
-.living-atlas .atlas-framing button {
-  flex: 1;
-  color: #c5daeb;
-  font-weight: 600;
-  font-size: 12px;
-  border-radius: 5px;
-}
-.living-atlas .atlas-framing button:hover {
-  background: #283655;
-}
-.living-atlas .atlas-framing button[aria-pressed="true"] {
-  color: var(--island-accent);
-  background: color-mix(in srgb, var(--island-accent) 16%, #0c1530);
-}
-
-.living-atlas .atlas-framing [role="switch"] {
-  flex: none;
-  width: 40px;
-  display: grid;
-  place-items: center;
-}
 .atlas-signpost-category span:last-child:not(:only-of-type) {
   margin-left: auto;
   font-variant-numeric: tabular-nums;

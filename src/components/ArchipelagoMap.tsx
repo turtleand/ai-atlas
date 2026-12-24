@@ -82,8 +82,6 @@ export function ArchipelagoMap({ categories }: { categories: Category[] }) {
     view,
     focus,
     reset: resetView,
-    frame,
-    framing,
     handlers,
     reveal,
   } = useAtlasView(scene, reduced || paused);
@@ -336,6 +334,36 @@ export function ArchipelagoMap({ categories }: { categories: Category[] }) {
         </Link>
         <p className="atlas-header-note">Tools explored by Turtleand</p>
         <div className="atlas-header-actions">
+          {!reduced && (
+            <button
+              type="button"
+              className="atlas-motion-toggle"
+              role="switch"
+              aria-label="Map motion"
+              aria-checked={!still}
+              title={still ? "Resume map motion" : "Pause map motion"}
+              onClick={() => setStill((value) => !value)}
+            >
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 16 16"
+                fill="currentColor"
+                aria-hidden="true"
+              >
+                {still ? (
+                  <path d="M4 2.5v11L13 8Z" />
+                ) : (
+                  <path
+                    d="M5 3v10M11 3v10"
+                    stroke="currentColor"
+                    strokeWidth="2.5"
+                    strokeLinecap="round"
+                  />
+                )}
+              </svg>
+            </button>
+          )}
           <button
             type="button"
             className="atlas-all-collection"
@@ -428,9 +456,6 @@ export function ArchipelagoMap({ categories }: { categories: Category[] }) {
               scene={scene}
               view={view}
               selected={activeId}
-              detailIsland={
-                framing === "Map" ? null : framing ? sidebarIsland : undefined
-              }
               driver={driver}
             />
             {view.width > 1 && (
@@ -568,52 +593,6 @@ export function ArchipelagoMap({ categories }: { categories: Category[] }) {
                       : "tools"}
                   </small>
                 </div>
-              </div>
-              <div
-                className="atlas-framing"
-                role="group"
-                aria-label="Map scale"
-              >
-                {(["Map", "Focus", "Detail"] as const).map((mode) => (
-                  <button
-                    key={mode}
-                    type="button"
-                    aria-pressed={framing === mode}
-                    onClick={() => {
-                      if (!selectedIsland && mode !== "Map")
-                        select(sidebarIsland.id);
-                      frame(sidebarIsland, mode);
-                    }}
-                  >
-                    {mode}
-                  </button>
-                ))}
-                {!reduced && (
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-label="Map motion"
-                    aria-checked={!still}
-                    title={still ? "Resume map motion" : "Pause map motion"}
-                    onClick={() => setStill(!still)}
-                  >
-                    <svg
-                      width="14"
-                      height="14"
-                      viewBox="0 0 16 16"
-                      fill="currentColor"
-                      aria-hidden="true"
-                    >
-                      <path
-                        d={
-                          still
-                            ? "M4 1l10 7-10 7Z"
-                            : "M3 2h3v12H3Zm7 0h3v12h-3Z"
-                        }
-                      />
-                    </svg>
-                  </button>
-                )}
               </div>
               <div className="atlas-shore-tools">
                 {sidebarIsland.category.tools.map((tool) =>

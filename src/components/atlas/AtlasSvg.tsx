@@ -1,7 +1,7 @@
 import { STROKE_RATE } from "./journey";
 import { AtlasSea } from "./AtlasSea";
 import { useEffect, useRef } from "react";
-import type { AtlasIsland, AtlasScene } from "./atlas-model";
+import type { AtlasScene } from "./atlas-model";
 import { IslandArt, Moonlight, needsDetail } from "./Nightglass";
 import { fitScene, turtleScreenScale } from "./atlas-camera";
 import { projection, type AtlasView, type JourneyDriver } from "./useAtlas";
@@ -119,19 +119,14 @@ export function AtlasSvg({
   scene,
   view,
   selected,
-  detailIsland,
   driver,
 }: {
   scene: AtlasScene;
   view: AtlasView;
   selected: string | null;
-  /** A framed landing requests one large plate. Map passes null and manual
-   * exploration leaves the choice to the visible bounds. */
-  detailIsland?: AtlasIsland | null;
   driver: JourneyDriver;
 }) {
-  const manualZoom =
-    detailIsland === undefined &&
+  const zoomedIn =
     view.zoom > fitScene(scene, view.width, view.height).zoom * 1.1;
   const turtle = useRef<SVGGElement>(null),
     wake = useRef<SVGPathElement>(null),
@@ -218,10 +213,7 @@ export function AtlasSvg({
           <IslandArt
             key={island.id}
             island={island}
-            detail={
-              island === detailIsland ||
-              (manualZoom && needsDetail(island, view))
-            }
+            detail={zoomedIn && needsDetail(island, view)}
             selected={selected === island.id}
           />
         ))}

@@ -71,6 +71,17 @@
   gap: 16px;
   margin-inline-start: auto;
 }
+.living-atlas .atlas-motion-toggle {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  color: var(--atlas-muted);
+  border-radius: 50%;
+}
+.living-atlas .atlas-motion-toggle:is(:hover, :focus-visible) {
+  color: var(--atlas-gold);
+  background: #192a45;
+}
 .atlas-hub,
 .living-atlas .atlas-all-collection {
   display: inline-flex;
@@ -478,8 +489,10 @@
     width: 72px;
     flex: none;
   }
-  .atlas-framing {
-    margin-top: 10px;
+}
+@media (max-width: 360px) {
+  .atlas-all-collection svg {
+    display: none;
   }
 }
 @media (max-width: 350px) {

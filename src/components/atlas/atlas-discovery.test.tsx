@@ -8,7 +8,7 @@ import {
   findWaterPath,
   clearSegment,
 } from "./atlas-model";
-import { fitScene, frameIsland, revealIsland, turtleScreenScale } from "./atlas-camera";
+import { fitScene, revealIsland } from "./atlas-camera";
 import { shoreSignpostLayout } from "./shore-signposts";
 import { projection } from "./useAtlas";
 const rawCategories = parseToolsYaml(data);
@@ -53,32 +53,13 @@ describe("organic discovery", () => {
       }
   });
   it.each([
-    [320, 340],
-    [390, 386],
-    [604, 279],
-    [1118, 709],
-  ])("frames every shore and its landing at %sx%s", (width, height) => {
-    const overview = fitScene(scene, width, height);
-    for (const island of scene.islands) {
-      const focus = frameIsland(island, overview, "Focus");
-      const detail = frameIsland(island, focus, "Detail");
-      expect(focus.zoom).toBeGreaterThan(overview.zoom);
-      expect(detail.zoom).toBeGreaterThan(focus.zoom);
-      expect(projection(island.center, detail).x).toBe(width / 2);
-      const edge = ({ x, y }: { x: number; y: number }) =>
-        Math.min(x, width - x, y, height - y);
-      const clearance = island.coast.map((p) => edge(projection(p, focus)));
-      expect(Math.min(...clearance), island.id).toBeGreaterThan(22 * focus.zoom);
-      expect(edge(projection(island.dock, focus)), island.id).toBeGreaterThan(
-        40 * turtleScreenScale(focus),
-      );
-    }
-  });
-  it.each([
+    [1118, 709, false, false],
     [1118, 630, false, false],
     [1118, 630, true, false],
     [604, 279, false, true],
+    [390, 386, false, true],
     [390, 335, false, true],
+    [320, 340, false, true],
     [320, 307, false, true],
     [320, 270, false, true],
   ])(

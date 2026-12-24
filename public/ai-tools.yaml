@@ -67,6 +67,13 @@ categories:
         url: https://openai.com/business/plugins/documents/
         description: Create and edit documents with ChatGPT.
 
+      - name: OpenAI Skydive
+        status: active
+        url: https://openai.com/index/meet-skydive/
+        description: Use voice or text in ChatGPT to click, type, and navigate desktop apps.
+        usage: |
+          I use Skydive as an agent to control my computer.
+
       - name: OpenCode
         status: experimental
         url: https://opencode.ai/
