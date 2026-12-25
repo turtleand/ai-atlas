@@ -183,7 +183,9 @@ describe('headlines on the storm clock', () => {
     { index: 'transcript' as const, reduced: false },
   ])('offers the complete text with reduced motion or unavailable lettering ($index)', ({ index, reduced }) => {
     const page = render(<LightningHeadlines index={index} reduced={reduced} onReading={vi.fn()} />);
-    fireEvent.click(page.getByText('Read headlines'));
+    const summary = page.getByText('Read headlines');
+    expect(summary.textContent).toBe('Read headlines (5)');
+    fireEvent.click(summary);
     // Native details dispatches its toggle event in a new task.
     act(() => { vi.advanceTimersByTime(0); });
     expect(page.getByRole('link').getAttribute('href')).toBe(articleUrl);

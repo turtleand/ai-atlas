@@ -81,5 +81,20 @@
 .lightning-reader[open] { background: #06111df5; }
 .lightning-reader summary { cursor: pointer; padding: 12px 14px; }
 .lightning-reader p { margin: 0 14px 12px; }
-.lightning-reader a { color: var(--storm-brass); }
+.lightning-reader a { display: inline-block; min-height: 24px; color: var(--storm-brass); }
 .lightning-reader summary:focus-visible { outline: 2px solid var(--storm-brass); outline-offset: -3px; }
+
+/* Fit all five lines in the short tracker. In landscape the panel can sit
+   beside the camera buttons. Larger text still has a scrollable fallback. */
+@media (width < 900px) and (max-height: 740px) {
+  .lightning-reader p { margin-bottom: 4px; }
+}
+@media (420px <= width < 900px) and (orientation: landscape) {
+  .storm-frame:not(.storm-cinema) .lightning-reader[open] {
+    bottom: 6px;
+    max-height: calc(100% - 12px);
+    max-width: calc(100% - 170px);
+    padding-bottom: 4px;
+  }
+  .lightning-reader p { margin-block: 0; line-height: 1.32; }
+}

@@ -86,7 +86,9 @@ export function LightningHeadlines({ index, reduced, onReading }: Props) {
   if (reduced || index === 'transcript') {
     return (
       <details className="lightning-reader">
-        <summary>Read headlines</summary>
+        <summary>
+          Read headlines <span>({headlines.length})</span>
+        </summary>
         {headlines.map(({ lead, end }, i) => (
           <p key={lead}>
             {i === headlines.length - 1 ? (
