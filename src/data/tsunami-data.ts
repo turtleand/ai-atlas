@@ -83,9 +83,13 @@ export function calculateDaysSinceStart(): number {
   return Math.floor(diff / (1000 * 60 * 60 * 24));
 }
 
-export function calculateWavePercent(): number {
-  const days = calculateDaysSinceStart();
-  return Math.min(95, 15 + days * 0.15);
+const START_WAVE = 15;
+const MAX_WAVE = 95;
+const DAILY_RISE = 0.15;
+export const PEAK_DAY = Math.ceil((MAX_WAVE - START_WAVE) / DAILY_RISE);
+
+export function calculateWavePercent(days = calculateDaysSinceStart()): number {
+  return Math.min(MAX_WAVE, START_WAVE + days * DAILY_RISE);
 }
 
 export function calculateCompositeScore(scores: Record<string, number>): number {

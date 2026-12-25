@@ -1,90 +1,119 @@
-import { useState, useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
+import { headlines, articleUrl, type HeadlineState } from './thunderclap/headlines';
+import { layout } from './thunderclap/lettering';
 import './LightningHeadlines.css';
-import { useSceneCaptureOptions } from './scene-utils';
 
-const HEADLINES = [
-  { text: 'AI is replacing entire industries', color: '#ffffff' },
-  { text: 'Traditional jobs are disappearing', color: '#ffffff' },
-  { text: 'The wave doesn\'t wait', color: '#ffffff' },
-  { text: 'Millions of roles. Automated.', color: '#ffffff' },
-  { text: 'Learn to ride it.', color: '#D4A03A', link: 'https://blog.turtleand.com/posts/built-to-adapt-ai/' },
-];
+interface Props {
+  index: HeadlineState;
+  reduced: boolean;
+  onReading: (reading: boolean) => void;
+}
 
-const FLASH_DURATION = 1800;
-const FADE_DURATION = 400;
-const INTERVAL_MIN = 3000;
-const INTERVAL_MAX = 6000;
+function Article({ onReading }: Pick<Props, 'onReading'>) {
+  const link = useRef<HTMLAnchorElement>(null);
+  const hover = useRef(false);
+  const focus = useRef(false);
+  const index = headlines.length - 1;
+  const title = headlines[index];
 
-function LiveLightningHeadlines() {
-  const [activeIndex, setActiveIndex] = useState<number | null>(null);
-  const [fading, setFading] = useState(false);
-  const nextIndexRef = useRef(0);
-
-  useEffect(() => {
-    let scheduleTimeout: ReturnType<typeof setTimeout>;
-    let fadeTimeout: ReturnType<typeof setTimeout>;
-    let hideTimeout: ReturnType<typeof setTimeout>;
-
-    const triggerFlash = () => {
-      const idx = nextIndexRef.current;
-      nextIndexRef.current = (idx + 1) % HEADLINES.length;
-
-      setActiveIndex(idx);
-      setFading(false);
-
-      fadeTimeout = setTimeout(() => setFading(true), FLASH_DURATION - FADE_DURATION);
-      hideTimeout = setTimeout(() => setActiveIndex(null), FLASH_DURATION);
+  useLayoutEffect(() => {
+    const anchor = link.current;
+    const scene = anchor?.parentElement;
+    if (!anchor || !scene) return;
+    const size = () => {
+      const { width, height } = scene.getBoundingClientRect();
+      if (!width || !height) return;
+      const box = layout(width, height, index);
+      const icon = Math.max(22, Math.min(39, 0.046 * width));
+      const left = (width - box.mainWidth) / 2 - width * 0.016;
+      // Keep the target around both the strike and the lifted resting line.
+      const lift = Math.min(0.05 * height, 0.05 * width);
+      const h = Math.max(46, box.height * 1.15);
+      anchor.style.left = left + 'px';
+      anchor.style.top = box.center - lift - h / 2 + 'px';
+      anchor.style.width = width - 2 * left + icon + 9 + 'px';
+      anchor.style.height = h + lift + 'px';
+      anchor.style.setProperty('--symbol', icon + 'px');
     };
+    size();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(size);
+    observer.observe(scene);
+    return () => observer.disconnect();
+  }, [index]);
 
-    const schedule = () => {
-      const delay = INTERVAL_MIN + Math.random() * (INTERVAL_MAX - INTERVAL_MIN);
-      scheduleTimeout = setTimeout(() => {
-        triggerFlash();
-        schedule();
-      }, delay);
-    };
-
-    // First flash after a short delay
-    scheduleTimeout = setTimeout(() => {
-      triggerFlash();
-      schedule();
-    }, 1500);
-
-    return () => {
-      clearTimeout(scheduleTimeout);
-      clearTimeout(fadeTimeout);
-      clearTimeout(hideTimeout);
-    };
-  }, []);
-
-  if (activeIndex === null) return null;
-
-  const headline = HEADLINES[activeIndex];
-  const content = headline.link ? (
-    <a
-      href={headline.link}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="lightning-headline-link"
-      style={{ color: headline.color }}
-    >
-      {headline.text}
-    </a>
-  ) : (
-    headline.text
-  );
+  useEffect(() => () => onReading(false), [onReading]);
 
   return (
-    <div
-      className={`lightning-headline ${fading ? 'lightning-headline--fading' : 'lightning-headline--visible'}`}
-      style={{ color: headline.color }}
+    <a
+      ref={link}
+      className="lightning-headline-link"
+      href={articleUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+      onFocus={() => {
+        focus.current = true;
+        onReading(true);
+      }}
+      onBlur={() => {
+        focus.current = false;
+        onReading(hover.current);
+      }}
+      onPointerEnter={(e) => {
+        if (e.pointerType === 'mouse') {
+          hover.current = true;
+          onReading(true);
+        }
+      }}
+      onPointerLeave={() => {
+        hover.current = false;
+        onReading(focus.current);
+      }}
     >
-      {content}
-    </div>
+      <span className="lightning-transcript">
+        {title.lead} {title.end}
+      </span>
+      <span className="lightning-arrow" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" width="75%" height="75%">
+          <path d="M5 19 18.5 5.5M6 5h13v13" stroke="currentColor" strokeWidth="2.3" strokeLinejoin="round" />
+        </svg>
+      </span>
+    </a>
   );
 }
 
-export function LightningHeadlines() {
-  const captureMode = useSceneCaptureOptions().time !== undefined;
-  return captureMode ? null : <LiveLightningHeadlines />;
+export function LightningHeadlines({ index, reduced, onReading }: Props) {
+  if (reduced || index === 'transcript') {
+    return (
+      <details className="lightning-reader">
+        <summary>
+          Read headlines <span>({headlines.length})</span>
+        </summary>
+        {headlines.map(({ lead, end }, i) => (
+          <p key={lead}>
+            {i === headlines.length - 1 ? (
+              <a href={articleUrl} target="_blank" rel="noopener noreferrer">
+                {lead} {end}
+              </a>
+            ) : (
+              lead + ' ' + end
+            )}
+          </p>
+        ))}
+      </details>
+    );
+  }
+  const headline = headlines[index];
+  if (!headline) return null;
+  return (
+    <div className="lightning-headline">
+      {index === headlines.length - 1 ? (
+        <Article onReading={onReading} />
+      ) : (
+        <span className="lightning-transcript">
+          {headline.lead} {headline.end}
+        </span>
+      )}
+    </div>
+  );
 }

@@ -25,6 +25,8 @@ export function TierPreview({ currentTier, previewTier, onPreview }: TierPreview
             key={info.tier}
             className={`tier-btn ${info.tier === activeTier ? 'active' : ''} ${info.tier === currentTier && !previewTier ? 'current' : ''}`}
             onClick={() => onPreview(previewTier === info.tier ? null : info.tier)}
+            aria-pressed={previewTier === info.tier}
+            aria-label={`T${info.tier} ${info.name}, ${info.scoreRange}`}
             title={`${info.name} (${info.scoreRange})`}
           >
             <span className="tier-btn-emoji">{info.emoji}</span>

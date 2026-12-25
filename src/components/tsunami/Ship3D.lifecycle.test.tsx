@@ -376,17 +376,16 @@ describe('scene-owned ship resource lifetime', () => {
       expect(warm.visible).toBe(true);
       expect(mesh.frustumCulled).toBe(false);
       expect(points.frustumCulled).toBe(false);
-      expect(state.target).toBeNull();
-      expect(state.scissor.toArray()).toEqual([0, 0, 0, 0]);
-      expect(state.scissorTest).toBe(true);
-      expect(renderer.shadowMap.needsUpdate).toBe(true);
-      expect(light.shadow.needsUpdate).toBe(true);
+      expect(state.target?.texture.type).toBe(THREE.HalfFloatType);
+      expect(state.target?.scissor.toArray()).toEqual([0, 0, 0, 0]);
+      expect(state.target?.scissorTest).toBe(true);
+      expect(renderer.shadowMap.autoUpdate).toBe(false);
+      expect(renderer.shadowMap.needsUpdate).toBe(false);
+      expect(light.shadow.needsUpdate).toBe(false);
       expect(renderer.info.autoReset).toBe(false);
       expect(renderer.info.render.calls).toBe(0);
       Object.assign(renderer.info.render, { frame: 51, calls: 23, triangles: 600, points: 18, lines: 2 });
-      // Shadow rendering consumes its dirty flags; cleanup must invalidate them.
-      renderer.shadowMap.needsUpdate = false;
-      light.shadow.needsUpdate = false;
+
       if (throws) throw failure;
     });
     const run = () => warmShipModel(renderer, scene, camera, parent.current, warm, active);
@@ -406,8 +405,8 @@ describe('scene-owned ship resource lifetime', () => {
     expect(state.scissorTest).toBe(false);
     expect(renderer.shadowMap.autoUpdate).toBe(false);
     expect(light.shadow.autoUpdate).toBe(false);
-    expect(renderer.shadowMap.needsUpdate).toBe(true);
-    expect(light.shadow.needsUpdate).toBe(true);
+    expect(renderer.shadowMap.needsUpdate).toBe(false);
+    expect(light.shadow.needsUpdate).toBe(false);
     expect(renderer.info.autoReset).toBe(true);
     expect(renderer.info.render).toEqual({ frame: 51, calls: 31, triangles: 900, points: 40, lines: 9 });
     mesh.geometry.dispose();

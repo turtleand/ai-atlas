@@ -18,7 +18,10 @@ const loadScene = vi.fn(() => ({
     return <div data-testid="scene">{props.ready && 'Live headlines'}</div>;
   },
 }));
-const tracker = { score: 80, tier: 3, wavePercent: 65, daysSinceStart: 330 };
+const tracker = {
+  score: 80, tier: 3, wavePercent: 65, daysSinceStart: 330,
+  previewTier: null, onPreview: vi.fn(), onDayChange: vi.fn(),
+};
 const latestRender = () => renderer.mock.lastCall![0];
 
 beforeEach(() => {

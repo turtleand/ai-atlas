@@ -1,5 +1,15 @@
 import { useEffect, useState } from 'react';
 
+// A link can start at a particular scene. Once the visitor leaves that
+// preview, reloading should respect their saved profile and normal controls.
+export function clearSceneParameter(key: 'tier' | 'day' | 'cinema' | 'still') {
+  if (!location.search) return;
+  const url = new URL(location.href);
+  if (!url.searchParams.has(key)) return;
+  url.searchParams.delete(key);
+  history.replaceState(history.state, '', url);
+}
+
 export function createSeededRandom(seed: number) {
   let state = seed >>> 0;
 
@@ -83,9 +93,13 @@ export function getSceneCaptureOptions(): SceneCaptureOptions {
   };
 }
 
+export const LIGHTNING_PERIOD = 8.5;
+export const LIGHTNING_PEAK = 1.92;
+
 /** One isolated, smooth lightning pulse. Tier changes never restart the weather clock. */
 export function getLightningEnvelope(time: number): number {
-  const phase = ((time - 1.8) % 8.5 + 8.5) % 8.5;
+  const onset = LIGHTNING_PEAK - 0.12;
+  const phase = ((time - onset) % LIGHTNING_PERIOD + LIGHTNING_PERIOD) % LIGHTNING_PERIOD;
   if (phase >= 0.55) return 0;
   const rise = Math.min(1, phase / 0.12);
   const fall = Math.max(0, (phase - 0.12) / 0.43);

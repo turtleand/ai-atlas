@@ -1,0 +1,196 @@
+.storm-frame {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  --storm-ink: #081421;
+  --storm-brass: #ffdc9a;
+  --storm-line: rgba(170, 202, 226, 0.25);
+  color: #f0f5fc;
+  font: 500 0.8125rem/1.3 system-ui, sans-serif;
+  container-type: inline-size;
+}
+
+.storm-frame .storm-canvas-container {
+  position: relative;
+  min-height: 0;
+  flex: 1;
+}
+
+.storm-switches, .storm-dock {
+  display: flex;
+  color-scheme: dark;
+  z-index: 4;
+  align-items: center;
+  background: rgba(6, 17, 29, 0.84);
+  border: 1px solid var(--storm-line);
+  box-shadow: 0 3px 16px #01091838;
+}
+
+.storm-switches {
+  position: absolute;
+  backdrop-filter: blur(12px);
+  top: max(12px, env(safe-area-inset-top));
+  right: max(12px, env(safe-area-inset-right));
+  border-radius: 12px;
+}
+
+.storm-frame button,
+.storm-frame select {
+  cursor: pointer;
+  font: inherit;
+  border: none;
+  color: inherit;
+  background: transparent;
+}
+
+.storm-frame button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  border-radius: 9px;
+  min-height: 44px;
+  padding: 0 0.6rem;
+  white-space: nowrap;
+}
+
+.storm-switches button { width: 44px; }
+.storm-frame svg { flex: none; }
+
+.storm-frame button:hover,
+.storm-frame button:active,
+.storm-frame button[aria-expanded='true'],
+.storm-frame button[aria-pressed='true'],
+.storm-frame label:hover {
+  color: var(--storm-brass);
+  background: #c9ddff1a;
+}
+
+.storm-frame :is(button, a, input, .storm-canvas-container):focus-visible,
+.storm-frame label:focus-within {
+  outline: 2px solid var(--storm-brass);
+  outline-offset: -3px;
+}
+
+.storm-dock {
+  flex-wrap: wrap;
+  gap: 0.375rem 1rem;
+  justify-content: center;
+  background: #06111df5;
+  padding: 0.5rem 1rem max(0.5rem, env(safe-area-inset-bottom));
+  border-width: 1px 0 0;
+}
+
+.storm-views, .storm-timeline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.storm-timeline {
+  position: relative;
+  flex: 1 1 310px;
+  max-width: 520px;
+}
+
+.storm-vessel, .storm-day {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0.125rem 0.5rem;
+  border-radius: 8px;
+}
+
+.storm-day {
+  min-width: 6rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.storm-day > span + span { color: #b9cbe0; font-size: 0.75rem; }
+.storm-vessel { color: var(--storm-brass); font: 600 1rem/1.2 Georgia, serif; }
+.storm-dock select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+.storm-timeline input {
+  flex: 1;
+  width: 0;
+  height: 44px;
+  cursor: pointer;
+  accent-color: var(--storm-brass);
+}
+.storm-event {
+  position: absolute;
+  inset: auto 0.5rem 0.5rem;
+  max-width: 36rem;
+  margin-inline: auto;
+  text-align: center;
+  border-radius: 8px;
+  padding: 0.65rem 0.85rem;
+  background: #081421ee;
+  line-height: 1.45;
+  pointer-events: none;
+}
+.storm-event strong { color: var(--storm-brass); }
+
+/* Keep the existing renderer, score and selected tier mounted across views. */
+.tsunami-page:has(.storm-cinema) :is(.tsunami-nav, .tsunami-controls-panel) { display: none; }
+.tsunami-page:has(.storm-cinema) :is(.tsunami-layout, .tsunami-scene-panel) {
+  height: 100dvh;
+  min-height: 0;
+  max-height: none;
+}
+.storm-cinema .storm-canvas-container[data-touch-input='true'] .storm-interaction-viewport,
+.storm-cinema .storm-canvas-container canvas { touch-action: none !important; }
+
+@container (max-width: 935px) {
+  .storm-dock { padding-inline: 0.5rem; gap: 0.25rem; }
+  .storm-views { flex: 1 0 100%; justify-content: space-evenly; }
+  .storm-timeline { max-width: none; flex: 1 0 100%; }
+  .storm-frame button { padding: 0 0.375rem; }
+  .storm-cinema .storm-vessel {
+    position: absolute;
+    top: max(12px, env(safe-area-inset-top));
+    left: 8px;
+    max-width: calc(100% - 160px);
+    background: #06111dd9;
+    border: 1px solid var(--storm-line);
+    font-size: 0.875rem;
+  }
+}
+@container (max-width: 370px) {
+  .storm-views button { gap: 0.15rem; padding-inline: 0.2rem; }
+  .storm-views svg { width: 16px; }
+  .storm-day { padding-inline: 0.2rem; min-width: 5rem; }
+}
+@media (width < 900px) {
+  /* Let the dock flow below the picture instead of covering a small vessel. */
+  .tsunami-page .tsunami-scene-panel:has(.storm-frame:not(.storm-cinema) .storm-dock) {
+    min-height: calc(min(40vh, 350px) + 112px);
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .storm-dock { padding-block: 0.15rem; }
+
+  /* Short landscape screens have room beside the hull for an event note. */
+  @container (min-width: 500px) and (max-width: 935px) {
+    .storm-dock { flex-wrap: nowrap; }
+    .storm-views { flex: none; }
+    .storm-views svg { width: 16px; }
+    .storm-frame button { padding-inline: 0.25rem; gap: 0.2rem; }
+    .storm-timeline { flex: 1; }
+    .storm-day { min-width: 5rem; padding-inline: 0.25rem; }
+    .storm-event {
+      right: auto;
+      width: 28%;
+      text-align: left;
+      padding: 0.5rem;
+      line-height: 1.35;
+    }
+  }
+}
+@media (500px <= width < 900px) and (max-height: 500px) and (orientation: landscape) {
+  .tsunami-page .tsunami-scene-panel:has(.storm-frame:not(.storm-cinema) .storm-dock) {
+    min-height: clamp(222px, 100dvh - var(--tsunami-nav-min-height), 320px);
+  }
+}
