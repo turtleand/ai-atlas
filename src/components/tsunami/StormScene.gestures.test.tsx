@@ -166,6 +166,30 @@ function renderTouchScene() {
 }
 
 describe('scene controls', () => {
+  it('hides the headline layer during capture and dated timeline stops, then restores it', () => {
+    const initial = location.href;
+    try {
+      window.history.replaceState(null, '', '/tsunami?capture=1&time=1.92');
+      const page = renderTouchScene();
+      const layer = () => page.queryByRole('link', { name: 'Storm headline' });
+      expect(layer()).toBeNull();
+      window.history.replaceState(null, '', '/tsunami#capture=0');
+      fireEvent(window, new HashChangeEvent('hashchange'));
+      expect(layer()).not.toBeNull();
+      fireEvent.click(page.getByRole('button', { name: 'Camera and timeline' }));
+      page.rerender(<StormScene {...sceneProps} daysSinceStart={44} />);
+      expect(page.getByRole('status')).toBeTruthy();
+      expect(layer()).toBeNull();
+      page.rerender(<StormScene {...sceneProps} daysSinceStart={534} />);
+      expect(layer()).not.toBeNull();
+      window.history.replaceState(null, '', '/tsunami#capture=1&time=1.92');
+      fireEvent(window, new HashChangeEvent('hashchange'));
+      expect(layer()).toBeNull();
+    } finally {
+      window.history.replaceState(null, '', initial);
+    }
+  });
+
   it('keeps the current clock on pause and gives each held pose a new clock', () => {
     const page = renderTouchScene();
     const clock = () => {
@@ -303,6 +327,15 @@ function pointer(target: HTMLElement | Document, type: string, id: number, x: nu
 }
 
 describe('scene touch interaction contract', () => {
+  it('offers camera guidance on the water and clears it when touching the article', () => {
+    vi.useFakeTimers();
+    const { viewport, getByRole, queryByText } = renderTouchScene();
+    fireEvent(viewport, touchEvent('touchstart', 1));
+    expect(queryByText(/Use two fingers/)).not.toBeNull();
+    fireEvent(getByRole('link'), touchEvent('touchstart', 1));
+    expect(queryByText(/Use two fingers/)).toBeNull();
+  });
+
   it('leaves one finger native, reserves only scene multi-touch, and removes both listeners on unmount', () => {
     vi.useFakeTimers();
     const { viewport, getByRole, unmount } = renderTouchScene();

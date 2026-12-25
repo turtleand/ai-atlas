@@ -6,6 +6,7 @@ import { TOUCH } from 'three';
 import { Ocean3D, useSeaMaps } from './Ocean3D';
 import { Ship3D } from './Ship3D';
 import { LightningHeadlines } from './LightningHeadlines';
+import { firstFrame, type HeadlineState } from './thunderclap/headlines';
 import { clearSceneParameter, useSceneCaptureOptions, usePageVisible, useReducedMotion } from './scene-utils';
 import { getWaveHeight } from './wave-field';
 
@@ -322,10 +323,16 @@ export function StormScene(props: StormSceneProps) {
   const calmRadius = tier === 5 ? 11 : tier === 4 ? 5 : 0;
   // Each explicit seek gets a fresh clock. Pausing keeps the existing clock,
   // including any ship entry that is only partway through its animation.
-  const [start, setStart] = useState({ time: STILL_TIME });
+  const [start, setStart] = useState(() => ({ time: paused || reducedMotion ? STILL_TIME : firstFrame }));
+  const [headline, setHeadline] = useState<HeadlineState>(-1);
+  const [reading, setReading] = useState(false);
   const time = useMemo(() => ({ value: capture.time ?? start.time }), [capture.time, start]);
   const seaLoad = useMemo(() => ({ value: 0 }), []);
   const still = paused || (reducedMotion && !playReduced) || capture.time !== undefined;
+  const stationary = still || reading;
+  // Leave camera photographs, dated timeline facts and captures unobstructed.
+  const showHeadlines = ready && !event && !reducedMotion && capture.time === undefined;
+  const firstHeadlineCycle = showHeadlines ? (start.time === firstFrame ? 0 : 1) : Infinity;
   const [showHint, setShowHint] = useState(false);
   const hintTimeout = useRef<ReturnType<typeof setTimeout>>(undefined);
 
@@ -399,14 +406,15 @@ export function StormScene(props: StormSceneProps) {
         data-tier={tier}
         data-reduced-motion={reducedMotion}
         data-touch-input={isMobile}
-        data-still={still}
+        data-still={stationary}
         data-capture-mode={import.meta.env.DEV && capture.time !== undefined ? 'true' : undefined}
         tabIndex={ready ? 0 : -1}
         role="group"
         aria-label="3D vessel. Arrow keys orbit, plus and minus zoom, Home resets, D shows the deck, Space plays or pauses."
         onTouchStart={(event) => {
           clearTimeout(hintTimeout.current);
-          if (!cinema && isMobile && event.touches.length === 1) {
+          const onWater = event.target instanceof Element && event.target.closest('.storm-interaction-viewport');
+          if (onWater && !cinema && isMobile && event.touches.length === 1) {
             setShowHint(true);
             hintTimeout.current = setTimeout(() => setShowHint(false), 2000);
           } else setShowHint(false);
@@ -418,7 +426,7 @@ export function StormScene(props: StormSceneProps) {
           className="storm-interaction-viewport"
           camera={{ position: [-3, 2.5, 8], fov: isMobile ? 60 : 55, near: 0.1, far: 1000 }}
           dpr={capture.lowQuality ? 1 : dpr}
-          frameloop={!visible ? 'never' : still ? 'demand' : 'always'}
+          frameloop={!visible ? 'never' : stationary ? 'demand' : 'always'}
           gl={contextOptions}
           onCreated={({ gl }) => {
             if (import.meta.env.DEV) gl.info.autoReset = false;
@@ -435,7 +443,7 @@ export function StormScene(props: StormSceneProps) {
             timeUniform={time}
             seaLoad={seaLoad}
             captureTime={capture.time}
-            paused={still || !ready}
+            paused={stationary || !ready}
             calmRadius={calmRadius}
             stormIntensity={stormIntensity}
           />
@@ -444,14 +452,14 @@ export function StormScene(props: StormSceneProps) {
             camera={orbit}
             minDistance={framing[tier].near}
             maxDistance={65}
-            autoRotate={ready && !still && visible && !reducedMotion}
+            autoRotate={ready && !stationary && visible && !reducedMotion}
             autoRotateSpeed={0.3}
             enableZoom
             enableRotate
             enablePan={false}
             maxPolarAngle={Math.PI / 2.05}
             minPolarAngle={Math.PI / 6}
-            enableDamping={!still && !reducedMotion}
+            enableDamping={!stationary && !reducedMotion}
             dampingFactor={0.05}
             touches={{ ONE: cinema ? TOUCH.ROTATE : undefined, TWO: TOUCH.DOLLY_ROTATE }}
           />
@@ -482,7 +490,9 @@ export function StormScene(props: StormSceneProps) {
                 time={time}
                 load={seaLoad}
                 reduced={reducedMotion || capture.lighting === 'ambient'}
-                still={still}
+                still={stationary}
+                firstHeadlineCycle={firstHeadlineCycle}
+                onHeadline={setHeadline}
                 strike={strike || capture.lighting === 'flash'}
                 lowQuality={capture.lowQuality}
                 onReady={onReady}
@@ -492,7 +502,7 @@ export function StormScene(props: StormSceneProps) {
                 tier={tier}
                 stormIntensity={stormIntensity}
                 timeUniform={time}
-                skipEntry={reducedMotion || still}
+                skipEntry={reducedMotion || stationary}
               />
             </>
           )}
@@ -502,7 +512,9 @@ export function StormScene(props: StormSceneProps) {
             <strong>{event.label}</strong> · {event.description}
           </p>
         ) : (
-          ready && visible && !still && !reducedMotion && <LightningHeadlines />
+          ready && visible && capture.time === undefined && (
+            <LightningHeadlines index={headline} reduced={reducedMotion} onReading={setReading} />
+          )
         )}
         {showHint && <div className="storm-touch-hint">Use two fingers to rotate &amp; zoom</div>}
       </div>

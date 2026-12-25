@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, render, renderHook } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, renderHook } from '@testing-library/react';
 import { LightningHeadlines } from './LightningHeadlines';
+import { firstFrame, headlineFrame, headlines, articleUrl } from './thunderclap/headlines';
+import { layout } from './thunderclap/lettering';
 import {
-  createSeededRandom, getSceneCaptureOptions, useReducedMotion, useSceneCaptureOptions,
+  createSeededRandom, getLightningEnvelope, getSceneCaptureOptions, useReducedMotion, useSceneCaptureOptions,
 } from './scene-utils';
 
 let osReducedMotion: boolean;
@@ -19,10 +21,6 @@ function changeHash(parameters: string) {
     address(`${window.location.pathname}${window.location.search}${parameters ? `#${parameters}` : ''}`);
     window.dispatchEvent(new HashChangeEvent('hashchange'));
   });
-}
-
-function advance(milliseconds: number) {
-  act(() => { vi.advanceTimersByTime(milliseconds); });
 }
 
 beforeEach(() => {
@@ -116,71 +114,81 @@ describe('deterministic scene capture controls', () => {
     expect(result.current).toBe(true);
   });
 });
+describe('headlines on the storm clock', () => {
+  it('lands one message per bolt, including the first one 1.4 seconds after readiness', () => {
+    expect(headlineFrame(firstFrame).readable).toBe(false);
+    expect(headlineFrame(firstFrame + 1.4).age).toBeCloseTo(0);
+    for (let i = 0; i < 15; i++) {
+      const strike = 1.92 + i * 8.5;
+      expect(getLightningEnvelope(strike)).toBeCloseTo(1);
+      expect(headlineFrame(strike)).toEqual({ index: i % 5, age: 0, readable: true });
+      expect(headlineFrame(strike - 0.3).readable).toBe(false);
+      expect(headlineFrame(strike + 2.2).readable).toBe(true);
+      expect(headlineFrame(strike + 2.5).readable).toBe(false);
+    }
+    expect(vi.getTimerCount()).toBe(0);
+  });
 
-describe('headlines during live and deterministic scene capture', () => {
-  it('keeps the article visible until the keyboard reader moves on', () => {
-    vi.spyOn(Math, 'random').mockReturnValue(0);
-    const page = render(<LightningHeadlines />);
-    advance(1500 + 4 * 3000);
-    const link = page.getByRole('link');
+  it('keeps clean camera views free of a partial headline and starts on the next complete bolt', () => {
+    for (const time of [1.94, 4.25, 7.6]) expect(headlineFrame(time, 1).index).toBe(-1);
+    expect(headlineFrame(10.42, 1)).toMatchObject({ index: 0, readable: true });
+    for (const time of [1.92, 10.42, 35.92]) expect(headlineFrame(time, Infinity).index).toBe(-1);
+  });
+
+  it('keeps both lines below the top controls and within each scene', () => {
+    for (const [width, height] of [[320, 250], [390, 338], [568, 160], [568, 212], [1440, 810], [320, 660]]) {
+      for (let i = 0; i < headlines.length; i++) {
+        const box = layout(width, height, i);
+        const lifted = box.leadY - box.intro / 2 - Math.min(width, height) * 0.05;
+        expect(lifted).toBeGreaterThan(58);
+        expect(box.mainY + box.cap / 2).toBeLessThan(height);
+        expect(box.mainWidth).toBeLessThan(width * 0.9);
+        expect(box.leadWidth).toBeLessThan(width * 0.8);
+      }
+    }
+  });
+
+  it('renders only the supplied active line, without independent timers', () => {
+    const onReading = vi.fn();
+    const page = render(<LightningHeadlines index={0} reduced={false} onReading={onReading} />);
+    expect(page.container.textContent).toBe('AI is replacing entire industries');
+    act(() => { vi.advanceTimersByTime(60000); });
+    expect(page.container.textContent).toBe('AI is replacing entire industries');
+    page.rerender(<LightningHeadlines index={-1} reduced={false} onReading={onReading} />);
+    expect(page.container.textContent).toBe('');
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('holds the article until both focus and hover leave, including unmount during a hold', () => {
+    vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
+    const onReading = vi.fn();
+    const page = render(<LightningHeadlines index={4} reduced={false} onReading={onReading} />);
+    const link = page.getByRole('link', { name: 'Learn to ride it.' });
+    expect(link.getAttribute('href')).toBe(articleUrl);
+    expect(link.getAttribute('rel')).toContain('noopener');
+    fireEvent.pointerOver(link, { pointerType: 'mouse' });
+    expect(onReading).toHaveBeenLastCalledWith(true);
     act(() => link.focus());
-    advance(20000);
-    expect(document.activeElement).toBe(link);
-    expect(page.container.querySelector('.lightning-headline--visible')).not.toBeNull();
+    fireEvent.pointerOut(link, { pointerType: 'mouse' });
+    expect(onReading).toHaveBeenLastCalledWith(true);
     act(() => link.blur());
-    advance(1500);
-    expect(page.queryByRole('link')).toBeNull();
+    expect(onReading).toHaveBeenLastCalledWith(false);
+    act(() => link.focus());
+    page.unmount();
+    expect(onReading).toHaveBeenLastCalledWith(false);
   });
 
-  it('schedules no random headline timers for a fresh query-only capture', () => {
-    address('/tsunami?capture=1&time=4.25');
-    const random = vi.spyOn(Math, 'random').mockReturnValue(0.5);
-    const { container } = render(<LightningHeadlines />);
-    expect(vi.getTimerCount()).toBe(0);
-    advance(60000);
-    expect(container.querySelector('.lightning-headline')).toBeNull();
-    expect(random).not.toHaveBeenCalled();
-  });
-
-  it('removes an already visible headline and cancels fade, hide and random scheduling on hash capture entry', () => {
-    const random = vi.spyOn(Math, 'random').mockReturnValue(0.5);
-    const { container } = render(<LightningHeadlines />);
-    advance(1500);
-    expect(container.textContent).toContain('AI is replacing entire industries');
-    expect(container.querySelector('.lightning-headline--visible')).not.toBeNull();
-    expect(vi.getTimerCount()).toBe(3);
-    expect(random).toHaveBeenCalledTimes(1);
-    changeHash('capture=1&time=7.5');
-    expect(container.querySelector('.lightning-headline')).toBeNull();
-    expect(vi.getTimerCount()).toBe(0);
-    advance(60000);
-    expect(container.querySelector('.lightning-headline')).toBeNull();
-    expect(random).toHaveBeenCalledTimes(1);
-    changeHash('capture=1&time=8.25');
-    expect(vi.getTimerCount()).toBe(0);
-  });
-
-  it('restores the normal delayed headline cycle when leaving capture, without reviving a stale headline', () => {
-    vi.spyOn(Math, 'random').mockReturnValue(0.5);
-    const { container, unmount } = render(<LightningHeadlines />);
-    advance(1500);
-    expect(container.querySelector('.lightning-headline')).not.toBeNull();
-    changeHash('capture=1&time=4.25');
-    advance(30000);
-    changeHash('capture=0');
-    expect(container.querySelector('.lightning-headline')).toBeNull();
-    expect(vi.getTimerCount()).toBe(1);
-    advance(1499);
-    expect(container.querySelector('.lightning-headline')).toBeNull();
-    advance(1);
-    expect(container.querySelector('.lightning-headline--visible')).not.toBeNull();
-    advance(1400);
-    expect(container.querySelector('.lightning-headline--fading')).not.toBeNull();
-    advance(400);
-    expect(container.querySelector('.lightning-headline')).toBeNull();
-    advance(2700);
-    expect(container.querySelector('.lightning-headline--visible')).not.toBeNull();
-    unmount();
+  it.each([
+    { index: -1, reduced: true },
+    { index: 'transcript' as const, reduced: false },
+  ])('offers the complete text with reduced motion or unavailable lettering ($index)', ({ index, reduced }) => {
+    const page = render(<LightningHeadlines index={index} reduced={reduced} onReading={vi.fn()} />);
+    fireEvent.click(page.getByText('Read headlines'));
+    // Native details dispatches its toggle event in a new task.
+    act(() => { vi.advanceTimersByTime(0); });
+    expect(page.getByRole('link').getAttribute('href')).toBe(articleUrl);
+    expect(page.container.querySelectorAll('p')).toHaveLength(5);
+    expect(page.container.querySelector('.lightning-headline')).toBeNull();
     expect(vi.getTimerCount()).toBe(0);
   });
 });

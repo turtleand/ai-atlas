@@ -1,8 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as T from 'three';
-import { getLightningEnvelope } from './scene-utils';
-import { framing } from './storm-camera';
+import { getLightningEnvelope, LIGHTNING_PERIOD } from './scene-utils';
+import { framing, headlineAzimuth } from './storm-camera';
+import type { HeadlineState } from './thunderclap/headlines';
 import type { ShipTier } from './storm-camera';
 import { getWaveHeight } from './wave-field';
 import { supportedSamples } from './sea/quality';
@@ -54,6 +55,8 @@ type SeaProps = {
   still: boolean;
   strike: boolean;
   lowQuality: boolean;
+  firstHeadlineCycle: number;
+  onHeadline: (index: HeadlineState) => void;
   onReady: () => void;
   onFailure: () => void;
 };
@@ -69,11 +72,15 @@ export function Ocean3D({
   still,
   strike,
   lowQuality,
+  firstHeadlineCycle,
+  onHeadline,
   onReady,
   onFailure,
 }: SeaProps) {
   const { scene, gl, size, invalidate } = useThree();
   const sea = useRef<ReturnType<typeof createSea> | null>(null);
+  const currentHeadline = useRef<HeadlineState>(-1);
+  const bolt = useRef<number | null>(null);
   const flash = useRef<T.DirectionalLight>(null);
   const key = useRef<T.DirectionalLight>(null);
   const portrait = 1 - T.MathUtils.smoothstep(size.width / size.height, 0.64, 1.14);
@@ -86,13 +93,14 @@ export function Ocean3D({
   useLayoutEffect(() => {
     const samples = lowQuality ? 0 : supportedSamples(gl.getContext() as WebGL2RenderingContext);
     const world = createSea(maps, samples);
+    world.headline.loadFonts(invalidate);
     scene.add(world.group);
     sea.current = world;
     return () => {
       sea.current = null;
       world.dispose();
     };
-  }, [maps, gl, scene, lowQuality]);
+  }, [maps, gl, scene, lowQuality, invalidate]);
 
   useLayoutEffect(() => {
     const world = sea.current;
@@ -113,11 +121,12 @@ export function Ocean3D({
     // The reflection uses the last shadow map. Request a second frame after
     // a still pose changes, then let the GPU idle until the next interaction.
     if (still) invalidate(2);
-  }, [invalidate, still, tier, intensity, strike, orientation, time]);
+  }, [invalidate, still, tier, intensity, strike, orientation, time, firstHeadlineCycle]);
 
   useFrame(({ camera }) => {
-    const u = sea.current?.uniforms;
-    if (!u) return;
+    const world = sea.current;
+    if (!world) return;
+    const u = world.uniforms;
     const t = time.value;
     const submerged =
       getWaveHeight(camera.position.x, camera.position.z, t, intensity, radius) - camera.position.y;
@@ -133,11 +142,23 @@ export function Ocean3D({
     const pulse = strike ? 0.94 : reduced ? 0 : getLightningEnvelope(t) * (0.38 + 0.62 * u.uGale.value);
     u.uFlash.value = pulse;
     const front = T.MathUtils.lerp(0.345 - bearing * 0.51, 0.206 - bearing, portrait);
-    const site = [front, -1.75, 2.64][Math.floor(t / 8.5) % 3];
+    // Choose a site once per live headline and keep it fixed in the world
+    // through the flash, even while orbiting. Other weather keeps its path.
+    const cycle = Math.floor(t / LIGHTNING_PERIOD);
+    if (!pulse || strike || cycle < firstHeadlineCycle) bolt.current = null;
+    else bolt.current ??= headlineAzimuth(front, bearing, camera.position);
+    const site = bolt.current ?? [front, -1.75, 2.64][cycle % 3];
     lightVector(site, 0.16, u.uFlashDirection.value);
     if (flash.current) {
       flash.current.position.copy(u.uFlashDirection.value).multiplyScalar(25);
       flash.current.intensity = pulse * 1.92;
+    }
+    // Only transitions need a React render. The mask, sparks and reflected
+    // light stay on the existing render loop, driven by this same clock.
+    const line = world.headline.update(gl, camera, t, firstHeadlineCycle);
+    if (line !== currentHeadline.current) {
+      currentHeadline.current = line;
+      onHeadline(line);
     }
     if (key.current) key.current.intensity = 2.07 * (1.05 - u.uGale.value * 0.14);
   }, -0.4);

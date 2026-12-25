@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PerspectiveCamera, Vector3 } from 'three';
 import { OrbitControls } from 'three-stdlib';
-import { adjustOrbit, fitCamera, followSea } from './storm-camera';
+import { adjustOrbit, fitCamera, followSea, framing, headlineAzimuth } from './storm-camera';
 import { getWaveHeight } from './wave-field';
 
 const live = { lowQuality: false, zoom: 1, lighting: 'scene' } as const;
@@ -16,6 +16,21 @@ describe('Night Watch framing', () => {
     for (const view of ['ship', 'detail', 'deck'] as const) {
       const { position, focus } = fitCamera(3, 55, 1040 / 758, view, live);
       expect([...position.toArray(), focus.y].map(n => Number(n.toFixed(5)))).toEqual(expected[view]);
+    }
+  });
+
+  it('keeps headline strikes in the home composition and follows the next orbit across the seam', () => {
+    for (const tier of [1, 2, 3, 4, 5] as const) {
+      const { bearing } = framing[tier];
+      const front = 0.345 - bearing * 0.51;
+      const { position } = fitCamera(tier, 55, 16 / 9, 'ship', live);
+      expect(headlineAzimuth(front, bearing, position)).toEqual(front);
+      for (const yaw of [-1.4, 2.1, 3.15]) {
+        const next = position.clone().applyAxisAngle(new Vector3(0, 1, 0), yaw);
+        const site = headlineAzimuth(front, bearing, next);
+        expect(Math.sin(site)).toBeCloseTo(Math.sin(front - yaw));
+        expect(Math.cos(site)).toBeCloseTo(Math.cos(front - yaw));
+      }
     }
   });
 

@@ -1,31 +1,85 @@
+@font-face {
+  font-family: AntonStorm;
+  src: url('/tsunami/fonts/anton.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: ArchivoStorm;
+  src: url('/tsunami/fonts/archivo.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+
 .lightning-headline {
   position: absolute;
-  inset: auto 0 0;
-  display: flex;
-  justify-content: center;
+  inset: 0;
   pointer-events: none;
   z-index: 3;
-  font: normal clamp(18px, 1.65vw, 28px)/1.26 Georgia, serif;
-  letter-spacing: 0.02em;
-  text-align: center;
-  text-shadow: 0 2px 4px #000, 0 0 20px #000;
-  background: linear-gradient(transparent, #02070ccc);
-  padding: 54px 12px 22px;
-  user-select: none;
-  transition: opacity 0.36s;
 }
 
-.lightning-headline--fading { opacity: 0; }
+.lightning-transcript {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 
 .lightning-headline-link {
+  position: absolute;
   pointer-events: auto;
-  color: #ffda92;
-  text-decoration: none;
+  border-radius: 3px;
 }
 
-.lightning-headline-link:hover,
-.lightning-headline-link:focus-visible { text-decoration: underline; }
-
-@media (max-width: 768px) {
-  .lightning-headline { font-size: 16px; padding: 32px 18px 16px; }
+.lightning-arrow {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  top: 55%;
+  transform: translateY(-50%);
+  right: 4px;
+  width: var(--symbol);
+  height: var(--symbol);
+  color: #f6fbff;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  background: #071521cc;
+  box-shadow: 0 1px 16px #02081188;
 }
+
+.lightning-headline-link:is(:focus-visible, :hover) .lightning-arrow {
+  color: var(--storm-ink);
+  background: var(--storm-brass);
+}
+
+/* Keep the touch guidance below the type throughout a live cycle.
+   The reader and timeline have their own space along the lower edge. */
+.storm-canvas-container:not(:has(.lightning-reader, .storm-event)) .storm-touch-hint {
+  top: auto;
+  bottom: 6px;
+  width: max-content;
+  max-width: calc(100% - 20px);
+  text-align: center;
+  transform: translateX(-50%);
+}
+.lightning-reader[open] ~ .storm-touch-hint { display: none; }
+
+.lightning-reader {
+  position: absolute;
+  bottom: 10px;
+  left: 10px;
+  max-height: calc(100% - 80px);
+  max-width: calc(100% - 20px);
+  overflow: auto;
+  border-radius: 10px;
+  color: #f0f5fc;
+  background: #06111ddd;
+  font: 500 0.875rem/1.45 system-ui, sans-serif;
+}
+.lightning-reader[open] { background: #06111df5; }
+.lightning-reader summary { cursor: pointer; padding: 12px 14px; }
+.lightning-reader p { margin: 0 14px 12px; }
+.lightning-reader a { color: var(--storm-brass); }
+.lightning-reader summary:focus-visible { outline: 2px solid var(--storm-brass); outline-offset: -3px; }

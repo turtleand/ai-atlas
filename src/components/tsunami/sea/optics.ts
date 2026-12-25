@@ -1,8 +1,9 @@
 import * as T from 'three';
+import strike from '../thunderclap/strike.glsl?raw';
 
 /** Half-float scene color keeps luminous windows and reflected highlights
  * above diffuse white until the final optical pass. */
-export function makeLens(samples: number) {
+export function makeLens(samples: number, headline: Record<string, T.IUniform>) {
   const type = T.HalfFloatType;
   const sceneColor = new T.WebGLRenderTarget(1, 1, { type, samples });
   const mips = Array.from({ length: 5 }, () => new T.WebGLRenderTarget(1, 1, { type, depthBuffer: false }));
@@ -38,6 +39,7 @@ export function makeLens(samples: number) {
   const finish = new T.ShaderMaterial({
     vertexShader,
     uniforms: {
+      ...headline,
       frame: { value: sceneColor.texture },
       texel,
       b0: { value: mips[0].texture },
@@ -53,6 +55,7 @@ export function makeLens(samples: number) {
     uniform vec2 texel;
     uniform sampler2D frame,b0,b1,b2,b3,b4;
     float noise(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711,.005838))));}
+    ${strike}
     void main(){
       vec3 scene=texture2D(frame,vUv).rgb;
       vec3 blur=texture2D(b0,vUv).rgb*.10+texture2D(b1,vUv).rgb*.18+texture2D(b2,vUv).rgb*.24+
@@ -67,7 +70,7 @@ export function makeLens(samples: number) {
       vec3 rgb=gl_FragColor.rgb;
       float l=dot(rgb,vec3(.24,.66,.10));
       rgb=mix(vec3(l),rgb,.84);
-      gl_FragColor.rgb=rgb*.99+vec3(.004,.009,.013)+.008*(noise(gl_FragCoord.xy)-.5);
+      gl_FragColor.rgb=thunderclap(rgb*.99+vec3(.004,.009,.013)+.008*(noise(gl_FragCoord.xy)-.5),vUv);
     }`,
   });
   const quad = new T.Mesh(new T.PlaneGeometry(2, 2), down);

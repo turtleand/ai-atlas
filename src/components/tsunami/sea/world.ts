@@ -3,6 +3,7 @@ import { waveHeightGLSL } from '../wave-field';
 import { makeLens, makeMirror } from './optics';
 import { createSpectrum } from './spectrum';
 import { createWeather } from './weather';
+import { createThunderclap } from '../thunderclap/render';
 import dome from './sky.glsl?raw';
 import physics from './maritime.glsl?raw';
 import seaVertex from './surface.vert.glsl?raw';
@@ -54,7 +55,8 @@ function makeGrid() {
 export type SeaMaps = { cloud: T.Texture; noise: T.Texture; rear: T.Texture };
 
 export function createSea({ cloud, noise, rear }: SeaMaps, samples: number) {
-  const lens = makeLens(samples);
+  const headline = createThunderclap(noise);
+  const lens = makeLens(samples, headline.uniforms);
   const fft = createSpectrum();
   const uniforms = {
     uCloud: { value: cloud },
@@ -100,13 +102,13 @@ export function createSea({ cloud, noise, rear }: SeaMaps, samples: number) {
     new T.ShaderMaterial({
       vertexShader: vertex + seaVertex,
       fragmentShader: sky + swell + seaFragment,
-      uniforms,
+      uniforms: { ...uniforms, ...headline.uniforms },
       side: T.DoubleSide,
     }),
   );
   water.frustumCulled = false;
   const group = new T.Group();
-  group.add(domeMesh, water, weather.group);
+  group.add(domeMesh, water, weather.group, headline.sparks);
 
   // Integrate the sky at a fixed exposure. A resize during a lightning flash
   // must not bake the flash into the vessel's reflection map.
@@ -141,6 +143,7 @@ export function createSea({ cloud, noise, rear }: SeaMaps, samples: number) {
 
   return {
     group,
+    headline,
     uniforms,
     environment,
     render(gl: T.WebGLRenderer, scene: T.Scene, camera: T.Camera) {
@@ -154,6 +157,7 @@ export function createSea({ cloud, noise, rear }: SeaMaps, samples: number) {
       domeMesh.material.dispose();
       water.geometry.dispose();
       water.material.dispose();
+      headline.dispose();
       weather.dispose();
       fft.dispose();
       mirror.dispose();

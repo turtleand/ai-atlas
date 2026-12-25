@@ -89,6 +89,15 @@ export function fitCamera(
   return { position: offset.add(focus), focus };
 }
 
+// Keep the original composition around Home. After an orbit, place the
+// next bolt at the same angle relative to the new view. The sky measures
+// azimuth from -Z, opposite to the camera's spherical offset.
+export function headlineAzimuth(front: number, bearing: number, position: Pick<THREE.Vector3, 'x' | 'z'>) {
+  const delta = bearing - Math.atan2(position.x, position.z);
+  const drift = Math.atan2(Math.sin(delta), Math.cos(delta));
+  return Math.abs(drift) < 0.08 ? front : front + drift;
+}
+
 // Follow the support plane without accumulating offsets in the user's orbit.
 // Estimate incoming crests from crossSea in maritime.glsl with a margin for
 // ripples. A smooth lift avoids a hard camera stop at the top of a wave.

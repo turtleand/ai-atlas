@@ -8,6 +8,27 @@ varying vec2 vBase;
 varying vec3 vLongNormal;
 varying float vCrest;
 
+// Reflect the projected lettering along the displaced wave normal.
+// Nothing is baked into the ship's environment or the mirror pass.
+uniform sampler2D inkMap;
+uniform mat4 printProjection;
+uniform vec2 canvasPixels;
+uniform float clockAge;
+vec3 reflectedHeadline(vec3 ray,float rough){
+  float t=clockAge;
+  if(t<-.12 || t>3.1)return vec3(0.);
+  vec4 clip=printProjection*vec4(ray,0.);
+  if(clip.w<=0.)return vec3(0.);
+  vec2 p=clip.xy/clip.w*vec2(.5,-.5)+.5;
+  if(min(p.x,p.y)<-.02||max(p.x,p.y)>1.02)return vec3(0.);
+  p.y+=.05*smoothstep(.02,.71,t)*min(1.,canvasPixels.x/canvasPixels.y);
+  vec3 signColor=textureLod(inkMap,vec2(p.x,1.-p.y),4.1+rough).rgb;
+  float shine=dot(signColor,vec3(.56,1.,.64));
+  float dim=1.-smoothstep(2.21,3.1,t);
+  float pulse=exp(-max(t,0.)*4.)*smoothstep(-.105,-.017,t);
+  return vec3(.246,.623,1.04)*shine*(.18+1.21*pulse)*dim*smoothstep(-.12,-.03,t);
+}
+
 float lampTrace(vec2 p,vec2 point,float width,float reach,float grain){
   vec2 ray=normalize(cameraPosition.xz-point+.0001);
   vec2 diff=p-point;
@@ -65,6 +86,7 @@ void main(){
   vec3 ray=reflect(-view,normal);
   vec3 sky=radiance(normalize(vec3(ray.x,max(.008,ray.y),ray.z)),1.8+.8*(1.-fine));
   sky=mix(sky,horizonColor(ray)*.17,smoothstep(-.025,.29,-ray.y));
+  sky+=reflectedHeadline(ray,1.-fine);
   sky=reflectShip(vPoint,sky,view,small,shelter>.3);
   float ndv=sat(dot(normal,view));
   float fresnel=.023+.977*pow(1.-ndv,5.);
